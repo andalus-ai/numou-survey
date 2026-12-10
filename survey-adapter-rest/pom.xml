@@ -1,18 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>io.surveyhub</groupId><artifactId>survey-platform</artifactId><version>0.1.0-SNAPSHOT</version></parent>
-  <artifactId>survey-adapter-rest</artifactId>
-  <description>Inbound adapter: Jakarta REST resources + JSON codec. Runtime provided by the bootstrap module.</description>
+  <parent>
+    <groupId>tech.kayys.numou</groupId>
+    <artifactId>numou-survey</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>numou-survey-adapter-rest</artifactId>
+  <name>Numou Survey - Adapter REST</name>
+  <description>Inbound Jakarta REST adapter. Runtime and CDI wiring are provided by the bootstrap module.</description>
+
   <dependencies>
-    <dependency><groupId>io.surveyhub</groupId><artifactId>survey-application</artifactId></dependency>
-    <dependency><groupId>io.surveyhub</groupId><artifactId>survey-adapter-presentation</artifactId></dependency>
-    <dependency><groupId>io.surveyhub</groupId><artifactId>survey-adapter-security</artifactId></dependency>
-    <dependency><groupId>jakarta.ws.rs</groupId><artifactId>jakarta.ws.rs-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>jakarta.enterprise</groupId><artifactId>jakarta.enterprise.cdi-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>jakarta.inject</groupId><artifactId>jakarta.inject-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>org.eclipse.microprofile.config</groupId><artifactId>microprofile-config-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><scope>provided</scope></dependency>
+    <dependency>
+      <groupId>tech.kayys.numou</groupId>
+      <artifactId>numou-survey-application</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.ws.rs</groupId>
+      <artifactId>jakarta.ws.rs-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.enterprise</groupId>
+      <artifactId>jakarta.enterprise.cdi-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.inject</groupId>
+      <artifactId>jakarta.inject-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.microprofile.config</groupId>
+      <artifactId>microprofile-config-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <scope>provided</scope>
+    </dependency>
   </dependencies>
 </project>
