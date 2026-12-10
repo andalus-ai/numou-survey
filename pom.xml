@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>tech.kayys.numou</groupId>
+    <artifactId>numou-framework</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../core/framework/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>numou-survey</artifactId>
+  <packaging>pom</packaging>
+  <name>Numou Survey - Aggregator</name>
+  <description>
+    Survey &amp; Quiz bounded context: authoring (11 question formats, branching logic,
+    scoring), versioned lifecycle, respondent session collection, and results analytics.
+  </description>
+
+  <modules>
+    <module>survey-domain</module>
+    <module>survey-application</module>
+    <module>survey-adapter-memory</module>
+    <module>survey-adapter-rest</module>
+    <module>survey-bootstrap</module>
+    <module>survey-demo</module>
+  </modules>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>tech.kayys.numou</groupId>
+        <artifactId>numou-survey-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tech.kayys.numou</groupId>
+        <artifactId>numou-survey-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tech.kayys.numou</groupId>
+        <artifactId>numou-survey-adapter-memory</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tech.kayys.numou</groupId>
+        <artifactId>numou-survey-adapter-rest</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+</project>
