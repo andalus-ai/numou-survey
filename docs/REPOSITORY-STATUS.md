@@ -28,6 +28,7 @@ Reviewed against the Quarkus 4 foundation and the REST authoring-boundary implem
 - Added a stable HTTP mapper for survey domain exceptions.
 - Added a request-scoped `TenantContext` producer that fails closed unless Quarkus `SecurityIdentity` supplies a trusted `tenant_id` attribute. No caller-controlled tenant header is used.
 - Added the Quarkus security API to bootstrap.
+- Removed a second CDI producer configuration that duplicated the repository, event, clock, and use-case beans already provided by the canonical `Wiring` composition root.
 - Removed the Jackson 2 `jackson-databind` dependency from the REST adapter.
 
 ## Remaining blockers
