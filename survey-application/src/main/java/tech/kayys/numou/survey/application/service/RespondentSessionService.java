@@ -37,8 +37,9 @@ public final class RespondentSessionService implements RespondentSessionUseCase 
     @Override
     public SessionStartResult start(StartRespondentSession command) {
         Objects.requireNonNull(command, "command");
-        Instant now = clock.instant();
         RespondentAccessUseCase.ResolvedRespondentGrant grant = access.resolve(command.presentedSecret());
+        // Timestamp after credential resolution so expiry is checked at reservation time.
+        Instant now = clock.instant();
 
         if (!now.isBefore(grant.expiresAt()))
             throw new DomainException(ErrorCode.INVALID_STATE, "Respondent grant has expired");
