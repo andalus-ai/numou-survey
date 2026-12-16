@@ -23,14 +23,14 @@ public class TenantContextProducer {
         }
         Object tenantClaim = identity.getAttribute("tenant_id");
         if (tenantClaim == null || tenantClaim.toString().isBlank()) {
-            throw new NotAuthorizedException("A trusted tenant claim is required");
+            throw new NotAuthorizedException("Bearer");
         }
         try {
             TenantId tenantId = TenantId.of(UUID.fromString(tenantClaim.toString()));
             String actorId = identity.getPrincipal() == null ? null : identity.getPrincipal().getName();
             return new TenantContext(tenantId, actorId);
         } catch (IllegalArgumentException invalidTenant) {
-            throw new NotAuthorizedException("The authenticated tenant claim is invalid");
+            throw new NotAuthorizedException("Bearer");
         }
     }
 }
