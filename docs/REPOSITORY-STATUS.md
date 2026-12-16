@@ -1,6 +1,6 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.5.
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.6.
 
 ## Confirmed repository facts
 - The active root reactor lists six modules: domain, application, memory adapter, REST adapter, bootstrap, and demo.
@@ -37,7 +37,14 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - Added inbound `RespondentAccessUseCase` and outbound `DistributionLinkRepository`, `RespondentGrantRepository`, and `CredentialMaterialPort` contracts.
 - Credential issuance, digest lookup, and revocation are delegated to a replaceable Numou Security adapter; no local token algorithm was added.
 - Added domain tests and `docs/RESPONDENT-GRANT-CONTRACT.md`.
-- No application service, persistence implementation, Security adapter, public REST endpoint, or response/session binding is implemented yet.
+- No application service, persistence implementation, Security adapter, or public REST endpoint is implemented yet.
+
+## M2.6 — Respondent session lifecycle contract
+- Added `RespondentSessionUseCase` with a narrow start command accepting only the presented capability and an idempotency key; callers cannot supply tenant, survey, response, respondent, or publication identifiers.
+- Added `RespondentSessionRepository` contract requiring atomic one-response-per-grant reservation and idempotent replay; read-then-save implementations are explicitly non-conforming.
+- Extended `Response` with immutable publication version and schema fingerprint fields plus `startForPublication`; retained the legacy factory for existing authoring compatibility.
+- Added `docs/RESPONDENT-SESSION-LIFECYCLE.md` and updated agent guardrails.
+- This is a contract/domain milestone only: no application service, durable repository, transaction, Security adapter, or public REST endpoint is implemented. No Maven build/tests or CI were run.
 
 ## Remaining blockers before public collection
 - The deployment must configure a trusted authentication mechanism/identity augmentor that supplies `tenant_id` for authoring.
@@ -52,4 +59,4 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - Maven build/tests and CI have not been executed from the GitHub connector environment.
 
 ## Next implementation step
-Implement the respondent access application service and persistence/security adapters only after confirming the shared Security capability contract. In the same vertical increment, bind a respondent grant to one response/session and add transaction-safe session creation. Keep public REST routes disabled until durable revocation, rate limiting, and idempotent submission are verified.
+Implement the respondent access/session application service after confirming the shared Security capability contract and canonical publication snapshot provider. Add durable atomic grant-to-response reservation and concurrency tests. Keep public REST routes disabled until durable revocation, rate limiting, and idempotent submission are verified.
