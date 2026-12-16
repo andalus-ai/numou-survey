@@ -49,14 +49,19 @@ These endpoints use typed transport records and active authoring/lifecycle use c
 
 Public respondent access must not reuse the tenant-authoring identity bridge. Use scoped, expiring, revocable respondent credentials with survey/response binding.
 
-## M2.2 — Next implementation
+## M2.2 — Respondent access contract
 
-- Add respondent session endpoints using a dedicated scoped-token contract.
-- Enforce token scope against the target survey and response.
-- Add tests for expired/revoked/wrong-survey tokens, cross-tenant access, answer validation, and submission replay.
-- Integrate the Numou Identity/Security capability for authenticated authoring and operator roles.
-- Add Quarkus REST integration tests for all supported endpoints.
-- Run the full reactor on Java 21 / Quarkus 4 and record actual results.
+The security and application contract is documented in [Respondent Access](RESPONDENT-ACCESS.md). This is a design milestone only. No respondent endpoint is enabled yet.
+
+Repository inspection found blockers that make a safe route implementation premature:
+
+- The active `ResponseUseCase` requires a tenant `TenantContext` for start/read/save/submit; no verified public-link-to-tenant resolution port exists.
+- There is no active distribution-link or respondent-credential application contract.
+- The current `Response` aggregate does not retain an immutable published survey version/schema fingerprint.
+- Submission currently rejects a second submit instead of returning an idempotent prior outcome; the in-memory event publisher is not a transactional outbox.
+- The current in-memory adapters cannot provide durable token revocation or cross-instance session state.
+
+Next implementation must first confirm shared Numou Identity/Security contracts, then add the Survey-specific ports and durable persistence/outbox boundary. Do not create a parallel general-purpose token platform inside Survey.
 
 ## Acceptance criteria
 
