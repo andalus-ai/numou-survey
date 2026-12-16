@@ -9,14 +9,15 @@ import java.util.Optional;
 
 /**
  * Atomic respondent-session reservation. A durable adapter must enforce one response per
- * grant and idempotent replay for the same grant/key. A different key for an already-bound
- * grant conflicts. Insert and uniqueness checks must share one transaction; read-then-save
- * implementations are not conforming.
+ * tenant + grant and idempotent replay for the same tenant + grant + key. A different key
+ * for an already-bound grant conflicts. Insert and uniqueness checks must share one transaction;
+ * read-then-save implementations are not conforming.
  */
 public interface RespondentSessionRepository {
-    ReservationResult reserve(RespondentGrantId grantId, String idempotencyKey, Response candidate);
+    ReservationResult reserve(TenantId tenantId, RespondentGrantId grantId,
+                              String idempotencyKey, Response candidate);
 
-    Optional<Response> findByGrantId(RespondentGrantId grantId);
+    Optional<Response> findByGrantId(TenantId tenantId, RespondentGrantId grantId);
 
     /** Tenant-scoped lookup for subsequent session operations. */
     Optional<Response> findById(TenantId tenantId, ResponseId responseId);
