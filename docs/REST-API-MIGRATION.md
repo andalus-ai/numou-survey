@@ -2,75 +2,69 @@
 
 ## Status
 
-This is the active M2 migration plan for `survey-adapter-rest`. The Quarkus 4 platform baseline is established, but the inbound adapter is **not yet compatible** with the active application/domain model. Do not describe the REST runtime as production-ready until the adapter compiles against the active ports and the integration tests pass.
+The REST adapter is being migrated against the active application ports. The Quarkus 4 baseline is established, but the service is not production-ready until trusted identity configuration, durable persistence, and integration tests are complete.
 
 ## Confirmed current state
 
 - The Maven reactor includes `survey-adapter-rest`.
-- Its Java sources are under `io.surveyhub.adapter.rest`.
-- The active domain and application code use `tech.kayys.numou.survey`.
-- The REST module POM still declares Jackson 2 `com.fasterxml.jackson.core:jackson-databind`.
-- Quarkus 4 uses Jackson 3. Databind imports move to `tools.jackson.databind`; annotation imports remain under `com.fasterxml.jackson.annotation`.
-- REST resources refer to legacy ports and models, including `AnalyticsUseCase`, `WebhookUseCase`, `TenantAdminUseCase`, and `io.surveyhub.presentation.*`. These are not represented by the active application port set inspected for this milestone.
-- The active application ports currently include survey authoring, lifecycle, response, and results operations. Their signatures use `TenantContext` and active domain value objects.
-- The legacy REST tree includes admin, analytics, publishing, public response, survey authoring, response, tenant filter, and webhook resources. A package rename alone cannot reconcile those API differences.
+- The former REST sources were under `io.surveyhub.adapter.rest` and depended on stale domain/application APIs.
+- Active domain/application packages use `tech.kayys.numou.survey`.
+- Active application ports include survey authoring, lifecycle, response sessions/submission, results summaries, and tenant administration.
+- No active analytics or webhook application port was found in the inspected application API.
+- Tenant administration does exist as an application port; REST exposure is deferred until a dedicated operator authentication and authorization policy is defined.
+- Quarkus 4 uses Jackson 3. JSON provider ownership belongs in the bootstrap runtime via `quarkus-rest-jackson`; the REST adapter itself does not need Jackson databind as a compile dependency.
 
-## Migration principles
+## M2.1 — Implemented REST surface
 
-1. Treat REST as an inbound adapter only. It translates HTTP DTOs into application commands and maps application results into transport DTOs.
-2. Do not import persistence entities or expose domain aggregates directly as a public API contract.
-3. Do not move authorization into a caller-controlled tenant header. Resolve tenant and actor from a trusted authentication context, then construct `TenantContext`.
-4. Keep respondent/public-link access distinct from authenticated tenant authoring and result access.
-5. Validate request payloads at the transport boundary and return stable, non-sensitive error envelopes.
-6. Keep Jackson 3 confined to the REST/bootstrap edge. Domain and application remain serialization-library agnostic.
-7. Preserve existing routes only when their behavior can be backed by an active application port. Mark unsupported legacy capabilities explicitly rather than faking behavior.
+The implementation branch now provides:
 
-## Target endpoint groups
+- `POST /api/v1/surveys` — create a survey.
+- `GET /api/v1/surveys` — list surveys, optionally filtered by status.
+- `GET /api/v1/surveys/{surveyId}` — retrieve a survey summary.
+- `GET /api/v1/surveys/{surveyId}/readiness` — check publish readiness.
+- `POST /api/v1/surveys/{surveyId}/publish` — publish a draft.
+- `POST /api/v1/surveys/{surveyId}/close` — close a published survey.
+- `POST /api/v1/surveys/{surveyId}/archive` — archive a closed survey.
+- `POST /api/v1/surveys/{surveyId}/revise` — create a new draft revision.
 
-| Group | Target responsibility | Active port readiness |
+These endpoints use typed transport records and active authoring/lifecycle use cases. Domain aggregates are mapped into a small REST response record rather than returned directly.
+
+## Tenant context and authentication boundary
+
+- Bootstrap provides a request-scoped `TenantContext` from Quarkus `SecurityIdentity`.
+- It requires a trusted `tenant_id` identity attribute and derives actor ID from the authenticated principal.
+- Missing, anonymous, or malformed tenant identity fails closed.
+- A request header or body field supplied by the caller is never treated as tenant authority.
+- A real Numou Identity/Security integration must populate this attribute before authoring endpoints can be used in a deployment. This branch does not invent OIDC issuer settings or bypass authentication.
+
+## Deferred endpoint groups
+
+| Group | Active application port | REST status |
 |---|---|---|
-| Survey authoring | Create, list, read, edit survey; manage sections/questions when supported by commands | Partial; authoring port exists, but richer methods need confirmation |
-| Survey lifecycle | Readiness, publish, close, archive, revise | Port exists |
-| Respondent session | Start, save answers, read session, submit | Port exists |
-| Results | Summary for a tenant survey | Port exists |
-| Analytics | Overview, funnel, crosstabs, exports, weighted estimates | Not in the active port set inspected; defer until an application analytics port exists |
-| Tenant administration | Register tenant, change plan, deactivate | Must move to shared Numou tenancy/admin capability or a dedicated application port |
-| Webhooks | Subscription and delivery management | No active webhook port verified; defer until durable delivery/outbox contracts exist |
-| Authentication | Resolve actor, tenant, and permissions from trusted identity | Must integrate with Numou Identity/Security; never trust raw tenant headers |
+| Respondent sessions/submission | `ResponseUseCase` | Deferred until scoped public/respondent credentials are implemented |
+| Results summary | `ResultsUseCase` | Deferred to a separate authorized results endpoint milestone |
+| Tenant administration | `TenantAdminUseCase` | Deferred pending operator authN/authZ policy |
+| Analytics | No active analytics port verified | Deferred |
+| Webhooks | No active webhook port verified | Deferred |
 
-## Implementation sequence
+Public respondent access must not reuse the tenant-authoring identity bridge. Use scoped, expiring, revocable respondent credentials with survey/response binding.
 
-### M2.1 — Contract and package boundary
-- Replace the legacy REST package with `tech.kayys.numou.survey.adapter.rest`.
-- Define transport request/response records for supported use cases.
-- Remove direct REST dependencies on legacy presentation, security, and domain packages.
-- Keep unsupported route groups out of the active runtime until backed by application ports.
+## M2.2 — Next implementation
 
-### M2.2 — Jackson 3 and Quarkus REST
-- Remove Jackson 2 `jackson-databind` from the REST module.
-- Use Quarkus-managed `quarkus-rest-jackson` at the bootstrap boundary.
-- Migrate databind imports to `tools.jackson.databind` only where tree-based parsing is genuinely required; prefer typed request records for stable APIs.
-- Keep annotation package imports under `com.fasterxml.jackson.annotation`.
-- Verify exception mapping and JSON compatibility with Quarkus 4.
-
-### M2.3 — Tenant and authorization boundary
-- Replace legacy request-local tenant handling with a request-scoped adapter around trusted identity claims.
-- Construct `TenantContext(tenantId, actorId)` from authenticated claims.
-- Add explicit tests for missing identity, cross-tenant access, public respondent access, and admin route isolation.
-
-### M2.4 — Integration tests and compatibility
-- Add Quarkus REST tests for success, validation, not-found, conflict, and unauthenticated cases.
-- Add tenant-isolation tests that attempt to access another tenant's survey and response.
-- Add JSON contract tests for request and response DTOs.
-- Run module tests and the complete Maven reactor on Java 21 / Quarkus 4.
-- Record actual CI/build results; do not infer them from source inspection.
+- Add respondent session endpoints using a dedicated scoped-token contract.
+- Enforce token scope against the target survey and response.
+- Add tests for expired/revoked/wrong-survey tokens, cross-tenant access, answer validation, and submission replay.
+- Integrate the Numou Identity/Security capability for authenticated authoring and operator roles.
+- Add Quarkus REST integration tests for all supported endpoints.
+- Run the full reactor on Java 21 / Quarkus 4 and record actual results.
 
 ## Acceptance criteria
 
-- No `io.surveyhub` references remain in active REST sources or their active dependencies.
+- No `io.surveyhub` reference remains in active REST sources or active REST dependencies.
 - No Jackson 2 databind dependency remains on the Quarkus 4 runtime path.
-- REST resources depend only on active application ports and transport-level DTOs.
-- Tenant identity is derived from trusted authentication context.
-- Unsupported analytics, webhook, and tenant-admin behavior is not exposed as if implemented.
+- REST resources depend only on active application ports and transport DTOs.
+- Tenant authoring context comes from trusted identity claims/attributes.
+- Respondent routes use a distinct scoped-token boundary.
+- Unsupported analytics, webhook, and operator routes are not exposed without application contracts and authorization.
 - REST integration and tenant-isolation tests pass.
 - The full Maven reactor builds successfully on Java 21 with the pinned Quarkus 4 BOM.
