@@ -38,5 +38,13 @@ Reviewed against the Quarkus 4 foundation and the REST authoring-boundary implem
 - REST and tenant-isolation integration tests still need to be added.
 - No Maven build or CI run has been executed from this GitHub connector environment.
 
+## M2.3 security capability integration
+- Inspected `numou-identity` and `numou-security` application/SPI/domain contracts.
+- Reuse Identity `CurrentPrincipalPort` and Security authentication/authorization for authenticated tenant actors.
+- Do not represent anonymous respondents as Identity users or tenant-member Security principals.
+- Do not use Security Vault as the respondent token store: Vault retains encrypted recoverable secrets, while respondent credentials require keyed digests and scoped lookup.
+- Added `docs/SECURITY-CAPABILITY-INTEGRATION.md` with ownership boundaries, the missing shared opaque-capability primitive, Survey ports, version binding, idempotency/outbox, and security test requirements.
+- No respondent routes or token implementation enabled.
+
 ## Next implementation step
-Add the respondent session API with scoped respondent credentials and tests for token scope, survey status, response ownership, answer validation, and idempotent submission. In parallel, configure a real Numou Identity/Security integration for tenant authoring and add Quarkus REST integration tests. Do not expose respondent routes through the tenant-authoring identity bridge.
+Align a reusable opaque capability-credential primitive with Numou Security, then add Survey-specific distribution-link/respondent-grant ports, durable persistence, response version binding, and transactional submission idempotency/outbox. Do not expose public respondent routes before those controls and integration tests exist.
