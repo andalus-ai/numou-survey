@@ -1,21 +1,27 @@
 package tech.kayys.numou.survey.application.port.out;
 
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
+import tech.kayys.numou.survey.domain.id.DistributionLinkId;
 import tech.kayys.numou.survey.domain.id.ResponseId;
 import tech.kayys.numou.survey.domain.id.RespondentGrantId;
 import tech.kayys.numou.survey.domain.response.Response;
 
+import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Atomic respondent-session reservation. A durable adapter must enforce one response per
- * tenant + grant and idempotent replay for the same tenant + grant + key. A different key
- * for an already-bound grant conflicts. Insert and uniqueness checks must share one transaction;
- * read-then-save implementations are not conforming.
+ * Transactional respondent-session reservation.
+ *
+ * A conforming durable adapter locks/revalidates the tenant-scoped grant and parent link,
+ * checks both expiries/revocation states and the link's session quota, increments link usage,
+ * and creates the response + idempotency receipt in one transaction. It enforces one response
+ * per grant and same-key replay. A different key for an already-bound grant conflicts.
+ * Idempotency keys must be stored as keyed digests, never raw values. Read-then-save is invalid.
  */
 public interface RespondentSessionRepository {
-    ReservationResult reserve(TenantId tenantId, RespondentGrantId grantId,
-                              String idempotencyKey, Response candidate);
+    ReservationResult reserve(TenantId tenantId, DistributionLinkId linkId,
+                              RespondentGrantId grantId, String idempotencyKey,
+                              Instant reservedAt, Response candidate);
 
     Optional<Response> findByGrantId(TenantId tenantId, RespondentGrantId grantId);
 
