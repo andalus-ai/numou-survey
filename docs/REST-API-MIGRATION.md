@@ -61,7 +61,7 @@ Repository inspection found blockers that make a safe route implementation prema
 - Submission currently rejects a second submit instead of returning an idempotent prior outcome; the in-memory event publisher is not a transactional outbox.
 - The current in-memory adapters cannot provide durable token revocation or cross-instance session state.
 
-Next implementation must first confirm shared Numou Identity/Security contracts, then add the Survey-specific ports and durable persistence/outbox boundary. Do not create a parallel general-purpose token platform inside Survey.
+M2.3 now records the exact integration decision in [Security Capability Integration](SECURITY-CAPABILITY-INTEGRATION.md): Identity/Security principals and authorization are reused for authenticated tenant actors; anonymous respondents remain scoped Survey capability grants. The inspected shared APIs do not yet provide opaque capability-token issuance, digest lookup, expiry/revocation, and anonymous grant scope. Vault is encrypted-secret storage, not the token digest store. Next implementation must align a reusable security primitive, then add Survey-specific ports and durable persistence/outbox support.
 
 ## Acceptance criteria
 
