@@ -20,7 +20,8 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - External integrations use versioned contracts and application ports. Do not create direct dependencies on CRM, Workforce, or other verticals.
 - Tenant identity must come from trusted authenticated context. A caller-controlled tenant header is not an authorization boundary.
 - Every persisted lookup, uniqueness constraint, cache key, event, and background job must preserve tenant scope.
-- Published survey versions are immutable. Responses retain the exact published version and schema they answered.
+- Published survey versions are immutable. Respondent responses must retain the exact positive publication version and schema fingerprint; legacy unbound responses are not valid for public respondent routes.
+- Respondent session creation must be idempotent and enforce one response per grant using an atomic durable reservation, never read-then-save.
 - Submission and event publication must be idempotent. Use a transactional outbox with durable persistence.
 - Avoid unnecessary personal data in analytics projections.
 
@@ -28,7 +29,7 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - Reconcile existing modules before creating new ones.
 - The survey-adapter-security, survey-adapter-presentation, and survey-adapter-webhook directories use legacy io.surveyhub coordinates/packages and are not in the active Maven reactor. Do not add them until dependencies, packages, tests, and artifact coordinates are migrated to tech.kayys.numou.
 - The active REST adapter migration is tracked in the M2 REST plan. Keep unsupported analytics, webhook, and tenant-admin routes out of the runtime until their application contracts and authorization policies exist.
-- Public respondent routes must follow [Respondent Access](docs/RESPONDENT-ACCESS.md), [Distribution Link Domain](docs/DISTRIBUTION-LINK-DOMAIN.md), and [Respondent Grant Contract](docs/RESPONDENT-GRANT-CONTRACT.md). Never reuse the tenant-authoring identity or trust tenant/actor fields supplied by a respondent.
+- Public respondent routes must follow [Respondent Access](docs/RESPONDENT-ACCESS.md), [Distribution Link Domain](docs/DISTRIBUTION-LINK-DOMAIN.md), [Respondent Grant Contract](docs/RESPONDENT-GRANT-CONTRACT.md), and [Respondent Session Lifecycle](docs/RESPONDENT-SESSION-LIFECYCLE.md). Never reuse tenant-authoring identity or trust tenant/actor fields supplied by a respondent.
 - A distribution link and every derived grant are pinned to one tenant, survey, published version, and schema fingerprint. Store only non-secret credential references in the domain model.
 - Respondent grants are explicit, least-privilege capabilities, not tenant principals. The resolver must re-check the parent link; revoking/expiring a parent link invalidates all child grants.
 - Raw credentials and keyed digests belong behind the Numou Security capability adapter. Never implement a parallel generic token platform or use Vault recoverable secrets as bearer-token lookup storage.
