@@ -1,17 +1,15 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation, REST authoring boundary, and M2.4 distribution-link domain branch.
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.5.
 
 ## Confirmed repository facts
 - The active root reactor lists six modules: domain, application, memory adapter, REST adapter, bootstrap, and demo.
-- Security, presentation, and webhook adapter directories exist but are not listed in the active reactor.
-- The excluded security, presentation, and webhook adapters retain legacy `io.surveyhub` packages and coordinates.
+- Security, presentation, and webhook adapter directories exist but are not listed in the active reactor; those directories retain legacy `io.surveyhub` packages and coordinates.
 - The active application/domain packages use `tech.kayys.numou.survey`.
-- Active inbound application ports include survey authoring, lifecycle, response sessions/submission, result summaries, and tenant administration.
 - Quarkus 4 bootstrap uses `quarkus-rest-jackson`; the REST adapter does not carry its own Jackson databind dependency.
-- Tenant administration exists as an application port, but its REST exposure still needs a separately defined operator authentication/authorization policy.
+- Tenant administration exists as an application port, but REST exposure still needs a separately defined operator authentication/authorization policy.
 
-## Foundation and contract milestones
+## Foundation and REST milestones
 - Added repository agent rules, architecture boundaries, capability matrix, and Quarkus 4 migration checklist.
 - Declared Quarkus 4.0.1 platform BOM and plugin management in the root POM; Java compiler release is 21.
 - Added REST API migration documentation and contract-first REST guardrails.
@@ -20,27 +18,37 @@ Reviewed against the Quarkus 4 foundation, REST authoring boundary, and M2.4 dis
 ## M2.2 — Respondent access contract
 - Defined separate tenant-author, public-link, and respondent-session principals.
 - Documented target routes and required scope, expiry, revocation, privacy, and idempotency behavior.
-- Recorded that the existing tenant-context-based `ResponseUseCase` cannot safely serve anonymous respondent requests.
+- The existing tenant-context-based `ResponseUseCase` cannot safely serve anonymous respondent requests.
 
 ## M2.3 — Identity/Security integration decision
-- PR #7 remains a separate open draft and is not included in this branch.
+- PR #7 remains a separate draft; it is not included in the M2.4/M2.5 implementation branches.
 - The inspected Identity/Security principal APIs are appropriate for authenticated tenant authors/operators, not anonymous resource-scoped respondent grants.
-- The shared contracts inspected did not provide the complete opaque capability lifecycle. Survey must not create a competing generic token platform or use the Vault secret store as a bearer-token digest database.
+- The inspected shared contracts did not expose the complete opaque capability lifecycle. Survey must not create a competing generic token platform or use Vault as a bearer-token digest database.
 
 ## M2.4 — Distribution-link domain
-- Added `DistributionLinkId`, `DistributionLinkStatus`, and the `DistributionLink` domain aggregate.
+- Added `DistributionLinkId`, `DistributionLinkStatus`, and `DistributionLink`.
 - A link is pinned to one tenant, survey, published version, schema fingerprint, and non-secret credential reference.
-- Added expiry, revocation, session-limit, and copy-isolation unit tests.
-- Added `docs/DISTRIBUTION-LINK-DOMAIN.md` and updated `AGENTS.md` with domain/security guardrails.
-- No public REST routes, credential issuance adapter, durable repository, atomic usage reservation, publication fingerprint generator, or respondent-session grant are implemented yet.
+- Added expiry, revocation, session-limit, and copy-isolation tests.
+- Added `docs/DISTRIBUTION-LINK-DOMAIN.md` and distribution-link guardrails.
 
-## Remaining blockers
-- The deployment must configure a trusted authentication mechanism/identity augmentor that supplies `tenant_id`; the REST authoring boundary does not configure an OIDC issuer or mint identities.
-- Respondent collection needs a distinct capability-authentication path and public application use cases.
-- The current `Survey` aggregate does not expose a canonical immutable publication snapshot/fingerprint generator.
-- Production storage must support tenant-scoped lookup, atomic session-limit reservation, cross-instance revocation, and optimistic concurrency.
-- Response version binding, durable submission idempotency receipts, and transactional outbox are still required.
-- Results, analytics, webhooks, and operator tenant administration remain unexposed pending complete transport contracts and authorization policies.
+## M2.5 — Respondent grant contract
+- Added `RespondentGrantId`, `RespondentGrantScope`, `RespondentGrantStatus`, and `RespondentGrant`.
+- Grants inherit the parent link's tenant/survey/publication binding, have explicit scopes, and cannot outlive the parent link.
+- Added inbound `RespondentAccessUseCase` and outbound `DistributionLinkRepository`, `RespondentGrantRepository`, and `CredentialMaterialPort` contracts.
+- Credential issuance, digest lookup, and revocation are delegated to a replaceable Numou Security adapter; no local token algorithm was added.
+- Added domain tests and `docs/RESPONDENT-GRANT-CONTRACT.md`.
+- No application service, persistence implementation, Security adapter, public REST endpoint, or response/session binding is implemented yet.
+
+## Remaining blockers before public collection
+- The deployment must configure a trusted authentication mechanism/identity augmentor that supplies `tenant_id` for authoring.
+- Confirm and implement the shared Numou Security capability-credential API/adapter.
+- Add persistence rehydration, tenant-scoped repositories, unique credential-reference constraints, and cross-instance revocation.
+- Credential resolution must re-check the parent distribution link; revoked/expired links invalidate child grants.
+- Implement respondent session creation and bind each grant to exactly one response/session.
+- Add a canonical immutable publication snapshot and schema fingerprint provider.
+- Add atomic session-limit reservation, response publication-version binding, idempotent submission receipts, and transactional outbox.
+- Add rate limiting, abuse controls, audit events, and integration tests.
+- Results, analytics, webhooks, and operator tenant administration remain unexposed pending complete contracts and authorization policies.
 - Maven build/tests and CI have not been executed from the GitHub connector environment.
 
 ## M2.3 security capability integration
@@ -52,5 +60,6 @@ Reviewed against the Quarkus 4 foundation, REST authoring boundary, and M2.4 dis
 - No respondent routes or token implementation enabled.
 
 ## Next implementation step
+Implement the respondent access application service and persistence/security adapters only after confirming the shared Security capability contract. In the same vertical increment, bind a respondent grant to one response/session and add transaction-safe session creation. Keep public REST routes disabled until durable revocation, rate limiting, and idempotent submission are verified.
 Implement the respondent-grant/session application contract and bind each response to the exact immutable publication snapshot. Then add durable persistence and atomic usage reservation before exposing public REST routes. Do not enable public endpoints against the in-memory adapter.
 Align a reusable opaque capability-credential primitive with Numou Security, then add Survey-specific distribution-link/respondent-grant ports, durable persistence, response version binding, and transactional submission idempotency/outbox. Do not expose public respondent routes before those controls and integration tests exist.
