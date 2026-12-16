@@ -10,7 +10,7 @@
 
   <artifactId>numou-survey-adapter-rest</artifactId>
   <name>Numou Survey - Adapter REST</name>
-  <description>Inbound Jakarta REST adapter. Runtime and CDI wiring are provided by the bootstrap module.</description>
+  <description>Inbound Jakarta REST adapter. Runtime and JSON provider are supplied by bootstrap.</description>
 
   <dependencies>
     <dependency>
@@ -30,16 +30,6 @@
     <dependency>
       <groupId>jakarta.inject</groupId>
       <artifactId>jakarta.inject-api</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.eclipse.microprofile.config</groupId>
-      <artifactId>microprofile-config-api</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
-      <artifactId>jackson-databind</artifactId>
       <scope>provided</scope>
     </dependency>
   </dependencies>
