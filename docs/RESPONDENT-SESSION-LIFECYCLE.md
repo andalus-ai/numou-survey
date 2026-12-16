@@ -1,41 +1,41 @@
-# M2.6 — Respondent session lifecycle
+# Respondent Session Lifecycle
 
-## Scope
-This milestone defines the safe application boundary and domain invariant for creating a respondent response from a validated grant. It deliberately does not expose public HTTP routes or claim a production implementation.
+## M2.6 — Contract and domain binding
+The respondent-session start command accepts only the presented capability and an idempotency key. It does not accept tenant ID, survey ID, response ID, respondent identity, or publication metadata from the caller.
 
-## Immutable publication binding
-Respondent-created responses must be created with `Response.startForPublication`. The response stores the exact positive published version and non-blank schema fingerprint copied from the validated grant. These values are immutable for the response lifetime. The old `Response.start` factory remains temporarily for compatibility with existing tenant-authoring flows; those legacy responses are explicitly unbound and must not be used by public respondent routes.
+Respondent-created responses use `Response.startForPublication`, which stores the exact positive published version and non-blank schema fingerprint. The legacy `Response.start` factory remains for existing authoring compatibility; legacy unbound responses are not valid for public respondent routes.
 
-A future publication snapshot provider must guarantee that the version and fingerprint identify the canonical immutable schema, not a mutable current survey draft.
+## M2.7 — Application orchestration
+`RespondentSessionService` resolves the credential through `RespondentAccessUseCase`, requires an unexpired grant with `START_SESSION`, creates the response from the trusted resolved-grant context, and delegates the operation to `RespondentSessionRepository.reserve`.
 
-## Session creation contract
-`RespondentSessionUseCase.start` accepts only the presented capability and an idempotency key. It does not accept tenant ID, survey ID, response ID, respondent identity, or publication metadata from the caller. The implementation must:
-1. Resolve the credential through `RespondentAccessUseCase`, re-check the parent distribution link, and require `START_SESSION`.
-2. Reject expired/revoked grants and expired/revoked parent links.
-3. Derive tenant, survey, publication version, and schema fingerprint solely from the resolved persisted grant.
-4. Create a response with the immutable publication binding.
-5. Atomically reserve exactly one response for the grant via `RespondentSessionRepository`.
-6. Return the original response for an identical idempotent retry. Reject a different idempotency key after the grant has been bound.
-7. Scope every subsequent lookup by the tenant derived from the grant and the response ID bound to that grant.
+The resolved grant contains tenant ID, distribution link ID, grant ID, survey ID, publication version, schema fingerprint, scopes, and expiry. These values must be loaded from the stored grant; they are never caller-controlled.
 
-## Persistence contract
-The repository operation is intentionally stronger than ordinary `ResponseRepository.save`: it must enforce unique grant binding and idempotency in one transaction or equivalent compare-and-set operation. Suggested relational constraints are unique `respondent_session.grant_id` and unique `(grant_id, idempotency_key_digest)`. Store a keyed digest rather than a raw idempotency key if persisted; key management belongs to the shared security/secret-management boundary.
+After reservation, the service verifies that the returned response matches the resolved grant's tenant, survey, publication version, and schema fingerprint.
 
-The in-memory adapter is not evidence of cross-process atomicity. Production adapters must test concurrent starts from multiple application instances and transaction rollback.
+## Atomic reservation contract
+The repository must perform one transaction (or equivalent atomic compare-and-set) that:
+- revalidates grant and parent-link active/revocation/expiry state;
+- checks and increments the distribution link's session quota;
+- enforces exactly one response binding per tenant + grant;
+- stores the response and idempotency receipt;
+- returns the original response for the same grant + idempotency key;
+- rejects a different key after a grant is already bound;
+- stores only a keyed digest of the idempotency key.
 
-## Explicit non-goals / remaining work
-- No application service is wired yet: the shared Security capability contract and canonical publication snapshot provider remain prerequisites.
-- No respondent REST endpoint is enabled.
-- No session read/write/submit operations are exposed through a respondent-scoped application service yet.
-- No durable persistence, grant-to-session unique constraint, transaction, or outbox is implemented by this contract-only milestone.
-- Existing `ResponseUseCase` remains tenant-context-based and must not be reused for anonymous respondent traffic.
-- Submission receipts, transactional outbox, rate limiting, audit, and cross-instance revocation remain required before public collection.
+A read-then-save implementation is non-conforming. The transaction must close the race between credential resolution and reservation. Database uniqueness constraints and multi-instance concurrency tests are mandatory.
 
-## Required tests for the durable implementation
-- First start creates one response pinned to the grant's tenant/survey/version/fingerprint.
-- Same grant + same idempotency key returns the same response ID.
+## Remaining work
+- Shared Numou Security does not yet expose the complete opaque capability lifecycle. Do not substitute Identity principals or Vault.
+- Credential resolution and parent-link revalidation still need a concrete application service and Security adapter.
+- Durable PostgreSQL persistence, response ID generation adapter, and bootstrap wiring are not implemented.
+- No respondent read/answer/submit use cases, submission receipt, transactional outbox, or public REST endpoints are implemented.
+- No Maven build, tests, or CI were run for M2.7.
+
+## Required tests before public routes
+- Valid grant starts one response with exact immutable publication binding.
+- Same grant + same idempotency key returns same response ID.
 - Same grant + different key conflicts.
-- Concurrent requests across instances cannot create two responses for one grant.
-- Expired/revoked grant or parent link cannot create a session.
-- A caller cannot select another tenant, survey, publication, or response by request fields.
-- Response copies and persistence rehydration preserve publication binding.
+- Concurrent requests across instances cannot exceed one response per grant or link session quota.
+- Expired/revoked grant or parent link cannot reserve a session.
+- Cross-tenant or altered grant/link binding fails closed.
+- Persistence rollback leaves no incremented quota, response, or idempotency receipt.
