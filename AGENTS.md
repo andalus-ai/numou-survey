@@ -27,7 +27,8 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 ## Module discipline
 - Reconcile existing modules before creating new ones.
 - The survey-adapter-security, survey-adapter-presentation, and survey-adapter-webhook directories use legacy io.surveyhub coordinates/packages and are not in the active Maven reactor. Do not add them until dependencies, packages, tests, and artifact coordinates are migrated to tech.kayys.numou.
-- The active REST adapter also uses legacy io.surveyhub imports and depends on use cases/models not present in the active application API. A package rename alone is insufficient. Migrate against the actual active ports and keep unsupported analytics, webhook, and tenant-admin routes out of the runtime until their application contracts exist.
+- The active REST adapter migration is tracked in the M2 REST plan. Keep unsupported analytics, webhook, and tenant-admin routes out of the runtime until their application contracts and authorization policies exist.
+- Public respondent routes must follow [Respondent Access](docs/RESPONDENT-ACCESS.md). Never reuse the tenant-authoring identity or trust tenant/actor fields supplied by a respondent.
 - Keep in-memory adapters for demos/tests only.
 
 ## Quarkus baseline
