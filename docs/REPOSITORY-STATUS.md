@@ -38,11 +38,5 @@ Reviewed against the Quarkus 4 foundation and the REST authoring-boundary implem
 - REST and tenant-isolation integration tests still need to be added.
 - No Maven build or CI run has been executed from this GitHub connector environment.
 
-## M2.2 respondent access contract
-- Added `docs/RESPONDENT-ACCESS.md` defining separate tenant-author, public-link, and respondent-session principals.
-- Defined opaque high-entropy credentials, hashed-at-rest storage, expiry/revocation, least-privilege scopes, proposed routes, required application ports, persistence/outbox requirements, and security tests.
-- This is a contract/design milestone only; no respondent routes or token implementation are claimed.
-- Confirmed blockers: no verified public-link-to-tenant lookup port, no distribution-link/respondent-credential application contracts, no immutable published-version binding on `Response`, no idempotent submission receipt, and no durable outbox/token store in the active in-memory composition.
-
 ## Next implementation step
-Confirm and reuse the shared Numou Identity/Security principal/token contracts, then add Survey-specific distribution-link and respondent-principal ports plus durable persistence and transactional idempotency/outbox support. Only then expose public respondent routes. In parallel, configure trusted authoring identity and add REST integration tests.
+Add the respondent session API with scoped respondent credentials and tests for token scope, survey status, response ownership, answer validation, and idempotent submission. In parallel, configure a real Numou Identity/Security integration for tenant authoring and add Quarkus REST integration tests. Do not expose respondent routes through the tenant-authoring identity bridge.
