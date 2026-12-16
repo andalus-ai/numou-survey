@@ -1,0 +1,53 @@
+# AGENTS.md — Numou Survey
+
+## Mission
+Build Numou Survey as a reusable, tenant-aware survey and assessment capability. It must work as a standalone service and as an independently composable Numou capability.
+
+## Required workflow
+1. Inspect the current module, callers, tests, and relevant Numou contracts before changing code.
+2. Reuse Numou Foundation, Identity, Security, Document, History, Messaging, Workflow, and Analytics contracts where appropriate. Do not recreate shared capabilities.
+3. Preserve domain/application boundaries. Domain and application modules must not depend on Quarkus, REST, Jackson, persistence vendors, or transport APIs.
+4. Keep changes cohesive: one milestone per PR; avoid unrelated refactors.
+5. Add tests for behavior, tenant isolation, lifecycle transitions, idempotency, and failure paths.
+6. Run narrow module tests, then the full reactor and integration tests. Record exact commands and results; never claim a build passed unless executed.
+7. Update capability and architecture docs when ownership or public contracts change.
+
+## Architecture rules
+- Domain owns survey definitions, question semantics, response invariants, and assessment rules.
+- Application owns use cases, orchestration, ports, authorization decisions that are domain-specific, and transaction boundaries.
+- Adapters implement ports. Quarkus belongs in bootstrap/composition and Quarkus-specific adapters only.
+- External integrations use versioned contracts and application ports. Do not create direct dependencies on CRM, Workforce, or other verticals.
+- Tenant identity must come from trusted authenticated context. A caller-controlled tenant header is not an authorization boundary.
+- Every persisted lookup, uniqueness constraint, cache key, event, and background job must preserve tenant scope.
+- Published survey versions are immutable. Responses retain the exact published version and schema they answered.
+- Submission and event publication must be idempotent. Use a transactional outbox with durable persistence.
+- Avoid unnecessary personal data in analytics projections.
+
+## Module discipline
+- Reconcile existing modules before creating new ones.
+- The survey-adapter-security, survey-adapter-presentation, and survey-adapter-webhook directories use legacy io.surveyhub coordinates/packages and are not in the active Maven reactor. Do not add them until dependencies, packages, tests, and artifact coordinates are migrated to tech.kayys.numou.
+- The active REST adapter also uses io.surveyhub imports while active domain/application modules use tech.kayys.numou.survey. Resolve this blocker before treating REST as production-ready.
+- Keep in-memory adapters for demos/tests only.
+
+## Quarkus baseline
+- Runtime baseline: Quarkus 4.0.x, Java 21 minimum.
+- Define Quarkus platform versions once in the root POM and import the matching Quarkus BOM.
+- Keep Quarkus dependencies out of domain and application modules.
+- Quarkus 4 uses Jackson 3. Migrate imports/APIs deliberately; do not mix com.fasterxml.jackson (Jackson 2) and tools.jackson (Jackson 3) in one runtime path.
+- Follow the official Quarkus 4 migration guide for Vert.x, REST, CDI, configuration, Hibernate, and observability changes.
+- Verify third-party extension compatibility before adding extensions.
+
+## Security and privacy
+- Enforce authorization at use-case boundaries, not only in REST filters.
+- Separate authoring, respondent access, result access, export, and tenant-administration permissions.
+- Public links use scoped, expiring, revocable tokens where identity is not required.
+- Apply rate limits and abuse controls to public endpoints.
+- File uploads are size/type constrained and stored through Numou Asset/Document contracts.
+- Support consent, retention, export, deletion, and anonymization policies.
+
+## Definition of done
+- Relevant unit, integration, architecture, and tenant-isolation tests pass.
+- API/event/schema compatibility is checked.
+- No dependency inversion or duplicate capability is introduced.
+- Documentation and migration notes are updated.
+- CI evidence and known limitations are stated accurately.
