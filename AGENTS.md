@@ -11,6 +11,7 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 5. Add tests for behavior, tenant isolation, lifecycle transitions, idempotency, and failure paths.
 6. Run narrow module tests, then the full reactor and integration tests. Record exact commands and results; never claim a build passed unless executed.
 7. Update capability and architecture docs when ownership or public contracts change.
+8. For REST changes, follow [REST API migration](docs/REST-API-MIGRATION.md). Verify that every endpoint is backed by an active application port before exposing it.
 
 ## Architecture rules
 - Domain owns survey definitions, question semantics, response invariants, and assessment rules.
@@ -26,14 +27,15 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 ## Module discipline
 - Reconcile existing modules before creating new ones.
 - The survey-adapter-security, survey-adapter-presentation, and survey-adapter-webhook directories use legacy io.surveyhub coordinates/packages and are not in the active Maven reactor. Do not add them until dependencies, packages, tests, and artifact coordinates are migrated to tech.kayys.numou.
-- The active REST adapter also uses io.surveyhub imports while active domain/application modules use tech.kayys.numou.survey. Resolve this blocker before treating REST as production-ready.
+- The active REST adapter also uses legacy io.surveyhub imports and depends on use cases/models not present in the active application API. A package rename alone is insufficient. Migrate against the actual active ports and keep unsupported analytics, webhook, and tenant-admin routes out of the runtime until their application contracts exist.
 - Keep in-memory adapters for demos/tests only.
 
 ## Quarkus baseline
 - Runtime baseline: Quarkus 4.0.x, Java 21 minimum.
 - Define Quarkus platform versions once in the root POM and import the matching Quarkus BOM.
 - Keep Quarkus dependencies out of domain and application modules.
-- Quarkus 4 uses Jackson 3. Migrate imports/APIs deliberately; do not mix com.fasterxml.jackson (Jackson 2) and tools.jackson (Jackson 3) in one runtime path.
+- Quarkus 4 uses Jackson 3. Migrate databind imports to tools.jackson deliberately; Jackson annotation imports remain under com.fasterxml.jackson.annotation. Do not keep Jackson 2 databind on the Quarkus 4 runtime path.
+- Prefer typed transport records over unbounded JsonNode parsing for stable public APIs.
 - Follow the official Quarkus 4 migration guide for Vert.x, REST, CDI, configuration, Hibernate, and observability changes.
 - Verify third-party extension compatibility before adding extensions.
 
