@@ -88,8 +88,8 @@ Before implementing the routes:
 
 ## Implementation order
 
-1. Confirm shared Numou Identity/Security token and principal contracts; do not build a second general-purpose token platform inside Survey.
-2. Add Survey-specific distribution-link and respondent-principal application contracts.
+1. Follow [Security Capability Integration](SECURITY-CAPABILITY-INTEGRATION.md): reuse Identity/Security for authenticated users and operators, and align the missing opaque capability-credential primitive with Numou Security. Do not build a second general-purpose token platform inside Survey.
+2. Add Survey-specific distribution-link and respondent-principal application contracts behind provider-neutral ports.
 3. Add durable storage and transactional outbox/idempotency support.
 4. Bind responses to immutable published survey versions.
 5. Implement public REST DTOs and routes with separate authentication handling.
