@@ -1,5 +1,6 @@
 package tech.kayys.numou.survey.application.port.in;
 
+import tech.kayys.numou.foundation.domain.tenant.TenantId;
 import tech.kayys.numou.survey.application.TenantContext;
 import tech.kayys.numou.survey.domain.distribution.RespondentGrantScope;
 import tech.kayys.numou.survey.domain.id.DistributionLinkId;
@@ -30,11 +31,18 @@ public interface RespondentAccessUseCase {
     record IssuedRespondentGrant(RespondentGrantId grantId, SurveyId surveyId,
                                  int publishedVersion, Instant expiresAt, String oneTimeSecret) {}
 
-    record ResolvedRespondentGrant(RespondentGrantId grantId, DistributionLinkId distributionLinkId,
-                                   SurveyId surveyId, int publishedVersion, String schemaFingerprint,
+    /** Includes trusted tenant scope resolved from the stored grant, never from request input. */
+    record ResolvedRespondentGrant(TenantId tenantId, RespondentGrantId grantId,
+                                   DistributionLinkId distributionLinkId, SurveyId surveyId,
+                                   int publishedVersion, String schemaFingerprint,
                                    Set<RespondentGrantScope> scopes, Instant expiresAt) {
         public ResolvedRespondentGrant {
-            scopes = Set.copyOf(scopes);
+            if (tenantId == null || grantId == null || distributionLinkId == null || surveyId == null)
+                throw new IllegalArgumentException("resolved grant identifiers are required");
+            if (publishedVersion < 1) throw new IllegalArgumentException("publishedVersion must be positive");
+            if (schemaFingerprint == null || schemaFingerprint.isBlank())
+                throw new IllegalArgumentException("schemaFingerprint is required");
+            scopes = scopes == null ? Set.of() : Set.copyOf(scopes);
         }
     }
 }
