@@ -260,7 +260,7 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
         Timestamp submitted = rs.getTimestamp("submitted_at");
         return Response.restoreSession(
                 ResponseId.of(rs.getString("response_id")),
-                new TenantId(rs.getString("tenant_id")),
+                TenantId.of(rs.getString("tenant_id")),
                 SurveyId.of(rs.getString("survey_id")),
                 rs.getString("respondent_id"),
                 rs.getInt("attempt"),
