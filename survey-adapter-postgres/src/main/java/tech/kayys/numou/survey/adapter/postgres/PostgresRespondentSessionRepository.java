@@ -62,13 +62,14 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                 // Stable lock order: parent link first, then child grant.
                 LinkRow link = lockLink(connection, tenantId.value(), linkId.value());
                 GrantRow grant = lockGrant(connection, tenantId.value(), grantId.value(), linkId.value());
+                validateReservation(link, grant, tenantId.value(), candidate, reservedAt);
                 Optional<Response> replay = findReceipt(connection, tenantId.value(), grantId.value(), digests);
                 if (replay.isPresent()) {
                     connection.commit();
                     return new ReservationResult(replay.get(), false);
                 }
-
-                validateReservation(link, grant, tenantId.value(), candidate, reservedAt);
+                if (link.maxSessions > 0 && link.sessionsStarted >= link.maxSessions)
+                    throw new DomainException(ErrorCode.LIMIT_EXCEEDED, "Distribution link session limit reached");
 
                 try (PreparedStatement update = connection.prepareStatement("""
                         UPDATE survey_distribution_link
@@ -146,7 +147,7 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
     private GrantRow lockGrant(Connection c, String tenant, String grantId, String linkId) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("""
                 SELECT survey_id, published_version, schema_fingerprint, expires_at, status,
-                       distribution_link_id
+                       distribution_link_id, scopes
                   FROM survey_respondent_grant
                  WHERE tenant_id = ? AND respondent_grant_id = ?
                  FOR UPDATE
@@ -159,7 +160,7 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                     throw new DomainException(ErrorCode.FORBIDDEN, "Respondent grant is not bound to this distribution link");
                 return new GrantRow(rs.getString("survey_id"), rs.getInt("published_version"),
                         rs.getString("schema_fingerprint"), rs.getTimestamp("expires_at").toInstant(),
-                        rs.getString("status"));
+                        rs.getString("status"), rs.getArray("scopes"));
             }
         }
     }
@@ -168,8 +169,6 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                                      Response candidate, Instant now) {
         if (!"ACTIVE".equals(link.status) || !now.isBefore(link.expiresAt))
             throw new DomainException(ErrorCode.INVALID_STATE, "Distribution link is revoked or expired");
-        if (link.maxSessions > 0 && link.sessionsStarted >= link.maxSessions)
-            throw new DomainException(ErrorCode.LIMIT_EXCEEDED, "Distribution link session limit reached");
         if (!"ACTIVE".equals(grant.status) || !now.isBefore(grant.expiresAt))
             throw new DomainException(ErrorCode.INVALID_STATE, "Respondent grant is revoked or expired");
         if (!candidate.tenantId().value().equals(tenant)
@@ -178,7 +177,8 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                 || !candidate.schemaFingerprint().orElse("").equals(grant.schemaFingerprint)
                 || !grant.surveyId.equals(link.surveyId)
                 || grant.publishedVersion != link.publishedVersion
-                || !grant.schemaFingerprint.equals(link.schemaFingerprint))
+                || !grant.schemaFingerprint.equals(link.schemaFingerprint)
+                || !grant.hasStartScope())
             throw new DomainException(ErrorCode.INVALID_STATE, "Grant, distribution link, and response publication bindings differ");
     }
 
@@ -291,5 +291,13 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
     private record LinkRow(String surveyId, int publishedVersion, String schemaFingerprint,
                            Instant expiresAt, int maxSessions, int sessionsStarted, String status) {}
     private record GrantRow(String surveyId, int publishedVersion, String schemaFingerprint,
-                            Instant expiresAt, String status) {}
+                            Instant expiresAt, String status, Array scopes) {
+        boolean hasStartScope() throws SQLException {
+            Object raw = scopes.getArray();
+            if (raw instanceof String[] values) {
+                for (String value : values) if ("START_SESSION".equals(value)) return true;
+            }
+            return false;
+        }
+    }
 }
