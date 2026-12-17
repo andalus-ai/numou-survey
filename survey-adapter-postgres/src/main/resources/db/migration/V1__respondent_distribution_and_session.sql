@@ -18,7 +18,7 @@ CREATE TABLE survey_distribution_link (
     UNIQUE (credential_reference),
     CHECK (expires_at > created_at),
     CHECK (max_sessions = 0 OR sessions_started <= max_sessions),
-    CHECK ((status = 'REVOKED' AND revoked_at IS NOT NULL) OR status = 'ACTIVE')
+    CHECK ((status = 'REVOKED') = (revoked_at IS NOT NULL))
 );
 
 CREATE INDEX idx_survey_distribution_link_tenant_status_expiry
@@ -44,7 +44,7 @@ CREATE TABLE survey_respondent_grant (
         REFERENCES survey_distribution_link (tenant_id, distribution_link_id),
     CHECK (expires_at > issued_at),
     CHECK (cardinality(scopes) > 0),
-    CHECK ((status = 'REVOKED' AND revoked_at IS NOT NULL) OR status = 'ACTIVE')
+    CHECK ((status = 'REVOKED') = (revoked_at IS NOT NULL))
 );
 
 CREATE INDEX idx_survey_grant_parent_link
