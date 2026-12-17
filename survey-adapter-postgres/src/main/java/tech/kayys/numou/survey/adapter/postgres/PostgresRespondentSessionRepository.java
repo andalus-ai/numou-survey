@@ -166,7 +166,7 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
     }
 
     private void validateReservation(LinkRow link, GrantRow grant, String tenant,
-                                     Response candidate, Instant now) {
+                                     Response candidate, Instant now) throws SQLException {
         if (!"ACTIVE".equals(link.status) || !now.isBefore(link.expiresAt))
             throw new DomainException(ErrorCode.INVALID_STATE, "Distribution link is revoked or expired");
         if (!"ACTIVE".equals(grant.status) || !now.isBefore(grant.expiresAt))
