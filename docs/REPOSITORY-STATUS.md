@@ -1,6 +1,6 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.8.
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.9.
 
 ## Repository baseline
 - Active Maven reactor: domain, application, memory adapter, PostgreSQL adapter (schema module), REST adapter, bootstrap, and demo.
@@ -33,6 +33,16 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - Documented the required transaction order and conditional quota update. The SQL migration is a schema contract; no JDBC repository, Flyway bootstrap, credential digest provider, or transaction implementation is wired yet.
 - The PostgreSQL adapter is not selected by the runtime composition root. The in-memory adapter remains the current demo wiring.
 
+## M2.9 — PostgreSQL session reservation implementation
+- Added `IdempotencyKeyDigestPort` as an application boundary for the shared Numou Security implementation. It returns current and retained previous key-version digests; new receipts persist the current digest version only.
+- Added `PostgresRespondentSessionRepository` using JDBC and `DataSource`. It locks the parent link before the grant, revalidates link/grant state and expiry plus `START_SESSION`, checks all accepted digest versions for replay, conditionally increments quota, and inserts the publication-bound response and receipt in one transaction.
+- Any runtime/SQL failure rolls back the transaction. A unique-constraint collision is surfaced as a conflict; it is not yet transparently retried/resolved after rollback.
+- Added a domain rehydration factory for persisted respondent-session metadata.
+- Updated the V1 receipt schema to persist digest key version alongside the 32-byte digest.
+- The adapter is not wired into Quarkus bootstrap. The shared Security digest implementation is not present in Survey and must be supplied by Numou Security.
+- Important limitation: the repository's response lookup currently rehydrates session metadata, not answer payloads/score state. It is not a replacement for the complete `ResponseRepository` and must not be used to serve answer/result reads until full aggregate mapping is implemented.
+- No PostgreSQL/Testcontainers integration tests, migration execution, Maven build, or cross-instance validation has been run.
+
 ## Confirmed Numou Security integration gap
 - Inspected the active `numou-security` repository tree and Maven reactor.
 - The active Security SPI exposes authentication credential types such as bearer token, API key, service token, and password, plus principal-oriented authentication/authorization.
@@ -52,4 +62,4 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 9. Keep public respondent REST endpoints disabled until the above controls are verified.
 
 ## Next step
-Implement JDBC repositories and the transactional session-reservation algorithm against the M2.8 schema, including cross-instance concurrency tests. Resolve the shared Numou Security capability-credential contract before implementing credential lookup or digest generation. Add transactional outbox before exposing public routes.
+Add PostgreSQL/Testcontainers integration tests for rollback, replay, quota exhaustion, revocation races, and cross-instance concurrency; implement conflict recovery after unique-key races; complete full response aggregate mapping; wire Flyway/DataSource and the shared Security digest provider only after its contract is available. Keep public routes disabled.
