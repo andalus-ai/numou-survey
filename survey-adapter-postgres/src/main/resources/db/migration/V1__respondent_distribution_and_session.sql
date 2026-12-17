@@ -81,10 +81,11 @@ CREATE INDEX idx_survey_response_tenant_survey_started
 CREATE TABLE survey_respondent_session_receipt (
     tenant_id              varchar(128) NOT NULL,
     respondent_grant_id    varchar(128) NOT NULL,
+    digest_key_version     varchar(64) NOT NULL,
     idempotency_digest     bytea NOT NULL CHECK (octet_length(idempotency_digest) = 32),
     response_id            varchar(128) NOT NULL,
     created_at             timestamptz NOT NULL,
-    PRIMARY KEY (tenant_id, respondent_grant_id, idempotency_digest),
+    PRIMARY KEY (tenant_id, respondent_grant_id, digest_key_version, idempotency_digest),
     UNIQUE (tenant_id, response_id),
     FOREIGN KEY (tenant_id, respondent_grant_id)
         REFERENCES survey_respondent_grant (tenant_id, respondent_grant_id),
