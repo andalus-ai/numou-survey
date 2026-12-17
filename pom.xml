@@ -23,6 +23,7 @@
     <module>survey-domain</module>
     <module>survey-application</module>
     <module>survey-adapter-memory</module>
+    <module>survey-adapter-postgres</module>
     <module>survey-adapter-rest</module>
     <module>survey-bootstrap</module>
     <module>survey-demo</module>
@@ -38,6 +39,7 @@
       <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-survey-domain</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-survey-application</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-survey-adapter-memory</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-survey-adapter-postgres</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-survey-adapter-rest</artifactId><version>${project.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
