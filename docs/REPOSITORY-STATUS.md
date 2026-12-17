@@ -1,9 +1,9 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.7.
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.8.
 
 ## Repository baseline
-- Active Maven reactor: domain, application, memory adapter, REST adapter, bootstrap, and demo.
+- Active Maven reactor: domain, application, memory adapter, PostgreSQL adapter (schema module), REST adapter, bootstrap, and demo.
 - Security, presentation, and webhook adapter directories remain outside the active reactor and retain legacy packages/coordinates.
 - Active domain/application packages use `tech.kayys.numou.survey`.
 - Runtime baseline is Quarkus 4.0.1 and Java 21.
@@ -25,6 +25,14 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - Added post-reservation binding checks so an adapter cannot return a response for a different tenant, survey, version, or schema fingerprint.
 - No Security credential adapter, durable repository, response ID generator adapter, CDI wiring, REST endpoint, or transaction implementation is included.
 
+## M2.8 — PostgreSQL respondent persistence schema
+- Added `survey-adapter-postgres` to the reactor as a dedicated outbound persistence boundary. The module depends on the application module; domain and application remain persistence-vendor/framework independent.
+- Added PostgreSQL migration `V1__respondent_distribution_and_session.sql` for tenant-scoped distribution links, respondent grants, publication-bound responses, and session idempotency receipts.
+- Database constraints enforce tenant-scoped link/grant/response references, unique credential references, one response per grant, unique idempotency digest per grant, publication binding, and quota bounds.
+- The schema stores only credential references and fixed-size keyed idempotency digests. Raw respondent credentials and raw idempotency keys are prohibited.
+- Documented the required transaction order and conditional quota update. The SQL migration is a schema contract; no JDBC repository, Flyway bootstrap, credential digest provider, or transaction implementation is wired yet.
+- The PostgreSQL adapter is not selected by the runtime composition root. The in-memory adapter remains the current demo wiring.
+
 ## Confirmed Numou Security integration gap
 - Inspected the active `numou-security` repository tree and Maven reactor.
 - The active Security SPI exposes authentication credential types such as bearer token, API key, service token, and password, plus principal-oriented authentication/authorization.
@@ -44,4 +52,4 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 9. Keep public respondent REST endpoints disabled until the above controls are verified.
 
 ## Next step
-Implement the durable PostgreSQL respondent-session reservation and credential/grant persistence only after the Security capability contract and database ownership are agreed. Add concurrency tests and transactional outbox before exposing public routes.
+Implement JDBC repositories and the transactional session-reservation algorithm against the M2.8 schema, including cross-instance concurrency tests. Resolve the shared Numou Security capability-credential contract before implementing credential lookup or digest generation. Add transactional outbox before exposing public routes.
