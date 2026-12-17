@@ -4,8 +4,9 @@ import java.util.List;
 
 /**
  * Delegates idempotency-key protection to the shared Numou Security capability.
- * Implementations return the current digest plus retained previous-key-version digests
- * during rotation. Each digest is exactly 32 bytes and carries its opaque key version.
+ * Implementations return the current digest first, followed by retained previous-key-version
+ * digests during rotation. The adapter persists only the first (current) digest for a new
+ * reservation and checks all returned versions for a replay. Each digest is exactly 32 bytes and carries its opaque key version.
  */
 public interface IdempotencyKeyDigestPort {
     List<KeyedDigest> digestsForLookup(String purpose, String rawKey);
