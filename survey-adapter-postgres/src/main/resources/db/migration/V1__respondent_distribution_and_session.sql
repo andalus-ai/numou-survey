@@ -16,6 +16,7 @@ CREATE TABLE survey_distribution_link (
     version                bigint NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, distribution_link_id),
     UNIQUE (credential_reference),
+    UNIQUE (tenant_id, distribution_link_id, survey_id, published_version, schema_fingerprint),
     CHECK (expires_at > created_at),
     CHECK (max_sessions = 0 OR sessions_started <= max_sessions),
     CHECK ((status = 'REVOKED') = (revoked_at IS NOT NULL))
@@ -40,8 +41,9 @@ CREATE TABLE survey_respondent_grant (
     version                bigint NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, respondent_grant_id),
     UNIQUE (credential_reference),
-    FOREIGN KEY (tenant_id, distribution_link_id)
-        REFERENCES survey_distribution_link (tenant_id, distribution_link_id),
+    UNIQUE (tenant_id, respondent_grant_id, survey_id, published_version, schema_fingerprint),
+    FOREIGN KEY (tenant_id, distribution_link_id, survey_id, published_version, schema_fingerprint)
+        REFERENCES survey_distribution_link (tenant_id, distribution_link_id, survey_id, published_version, schema_fingerprint),
     CHECK (expires_at > issued_at),
     CHECK (cardinality(scopes) > 0),
     CHECK ((status = 'REVOKED') = (revoked_at IS NOT NULL))
@@ -67,8 +69,8 @@ CREATE TABLE survey_response (
     aggregate_version      bigint NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, response_id),
     UNIQUE (tenant_id, respondent_grant_id),
-    FOREIGN KEY (tenant_id, respondent_grant_id)
-        REFERENCES survey_respondent_grant (tenant_id, respondent_grant_id)
+    FOREIGN KEY (tenant_id, respondent_grant_id, survey_id, published_version, schema_fingerprint)
+        REFERENCES survey_respondent_grant (tenant_id, respondent_grant_id, survey_id, published_version, schema_fingerprint)
 );
 
 CREATE INDEX idx_survey_response_tenant_survey_started
