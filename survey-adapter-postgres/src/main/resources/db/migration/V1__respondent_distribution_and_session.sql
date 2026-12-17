@@ -81,10 +81,11 @@ CREATE INDEX idx_survey_response_tenant_survey_started
 CREATE TABLE survey_respondent_session_receipt (
     tenant_id              varchar(128) NOT NULL,
     respondent_grant_id    varchar(128) NOT NULL,
+    digest_key_version     varchar(64) NOT NULL,
     idempotency_digest     bytea NOT NULL CHECK (octet_length(idempotency_digest) = 32),
     response_id            varchar(128) NOT NULL,
     created_at             timestamptz NOT NULL,
-    PRIMARY KEY (tenant_id, respondent_grant_id, idempotency_digest),
+    PRIMARY KEY (tenant_id, respondent_grant_id, digest_key_version, idempotency_digest),
     UNIQUE (tenant_id, response_id),
     FOREIGN KEY (tenant_id, respondent_grant_id)
         REFERENCES survey_respondent_grant (tenant_id, respondent_grant_id),
@@ -92,10 +93,10 @@ CREATE TABLE survey_respondent_session_receipt (
         REFERENCES survey_response (tenant_id, response_id)
 );
 
--- Adapter transaction contract (implemented in the next persistence increment):
+-- Adapter transaction contract (implemented by PostgresRespondentSessionRepository):
 -- 1. Lock the grant and parent link in a stable order (SELECT ... FOR UPDATE).
--- 2. Revalidate grant/link status and expiry using one transaction timestamp.
--- 3. Check idempotency receipt first; same digest returns its response unchanged.
+-- 2. Revalidate grant/link status, expiry, and START_SESSION scope.
+-- 3. Check idempotency receipts across accepted digest-key versions; same key replays.
 -- 4. Atomically increment link usage only when active, unexpired and below quota:
 --      UPDATE survey_distribution_link
 --         SET sessions_started = sessions_started + 1, version = version + 1
@@ -105,3 +106,5 @@ CREATE TABLE survey_respondent_session_receipt (
 -- 5. Insert response and receipt in the same transaction. Unique constraints arbitrate
 --    concurrent starts; on conflict, rollback quota increment and resolve the winning receipt.
 -- 6. A different idempotency digest after the grant is bound to a response is a conflict.
+-- 7. Lock order is always parent link, then child grant; all lifecycle writers must
+--    use the same order to avoid deadlocks.
