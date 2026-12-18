@@ -36,6 +36,14 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - Raw credentials and keyed digests belong behind the Numou Security capability adapter. Do not implement a parallel generic token platform or use Vault recoverable secrets as bearer-token lookup storage.
 - Usage limits and grant-to-response binding must be reserved atomically by durable persistence under concurrency.
 - Keep in-memory adapters for demos/tests only.
+- PostgreSQL persistence belongs in `survey-adapter-postgres`; never add JDBC, SQL, Flyway, or persistence-vendor dependencies to domain/application.
+- Treat the PostgreSQL V1 migration as the canonical storage contract. Preserve tenant-scoped composite keys and foreign keys, one response per grant, and unique idempotency receipt per grant/digest.
+- Store credential references and keyed idempotency digests only. Never persist raw respondent credentials or raw idempotency keys; digest creation/rotation must come from the shared Numou Security capability, not a Survey-local token implementation.
+- `IdempotencyKeyDigestPort` is an application boundary for the shared Security implementation. It must return the current versioned digest first and retained previous versions after it; new receipts persist only the current digest, while replay checks all accepted versions. Never place key material in Survey.
+- Session reservation must run in one database transaction: revalidate grant and parent link under row locks, check status/expiry/quota, increment usage conditionally, persist response and idempotency receipt, and roll back quota usage on any conflict/failure.
+- Resolve same-digest retries to the original response; reject a different digest once a grant is bound. Handle unique-constraint races by rolling back and resolving the committed receipt, not by returning an unverified candidate.
+- PostgreSQL session reservation must lock the parent distribution link before its grant, revalidate both states/expiry and the `START_SESSION` scope before replay, and serialize quota use on the link row.
+- Do not enable PostgreSQL runtime wiring or public respondent routes until repositories, transaction tests, migration execution, and cross-instance concurrency tests pass.
 
 ## Quarkus baseline
 - Runtime baseline: Quarkus 4.0.x, Java 21 minimum.

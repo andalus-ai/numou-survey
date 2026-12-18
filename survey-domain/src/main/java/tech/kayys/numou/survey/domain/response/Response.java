@@ -74,6 +74,26 @@ public final class Response {
                 publishedVersion, schemaFingerprint);
     }
 
+    /** Rehydrates the respondent-session state needed by the session-start boundary. */
+    public static Response restoreSession(ResponseId id, TenantId tenantId, SurveyId surveyId,
+                                          String respondentId, int attempt, Instant startedAt,
+                                          int publishedVersion, String schemaFingerprint,
+                                          ResponseStatus status, Instant submittedAt,
+                                          long persistedVersion) {
+        Response response = startForPublication(id, tenantId, surveyId, publishedVersion,
+                schemaFingerprint, respondentId, attempt, startedAt);
+        if (status == ResponseStatus.SUBMITTED) {
+            if (submittedAt == null) throw new IllegalArgumentException("submittedAt is required for submitted response");
+            response.submit(null, submittedAt);
+            response.pullEvents();
+        } else if (status != ResponseStatus.IN_PROGRESS || submittedAt != null) {
+            throw new IllegalArgumentException("inconsistent response lifecycle state");
+        }
+        if (persistedVersion < 0) throw new IllegalArgumentException("persistedVersion cannot be negative");
+        response.acknowledgePersisted(persistedVersion);
+        return response;
+    }
+
     public Response copy() { return new Response(this); }
 
     public void record(QuestionId q, AnswerValue a) {
