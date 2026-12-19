@@ -84,6 +84,30 @@ class RespondentPersistenceSchemaTest {
     @Test
     void migrationRejectsInvalidQuotaAndNonFixedSizeDigests() throws SQLException {
         try (Connection connection = connection(); Statement statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO survey_distribution_link
+                    (tenant_id, distribution_link_id, survey_id, published_version,
+                     schema_fingerprint, credential_reference, created_at, expires_at,
+                     max_sessions, sessions_started, status)
+                    VALUES ('tenant-a', 'link-a', 'survey-a', 1, 'fp-a', 'cred-link-a',
+                            now(), now() + interval '1 day', 0, 0, 'ACTIVE')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO survey_respondent_grant
+                    (tenant_id, respondent_grant_id, distribution_link_id, survey_id,
+                     published_version, schema_fingerprint, credential_reference, scopes,
+                     issued_at, expires_at, status)
+                    VALUES ('tenant-a', 'grant-a', 'link-a', 'survey-a', 1, 'fp-a',
+                            'cred-grant-a', ARRAY['START_SESSION'], now(),
+                            now() + interval '1 day', 'ACTIVE')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO survey_response
+                    (tenant_id, response_id, survey_id, respondent_grant_id, published_version,
+                     schema_fingerprint, attempt, status, started_at)
+                    VALUES ('tenant-a', 'response-a', 'survey-a', 'grant-a', 1, 'fp-a',
+                            1, 'IN_PROGRESS', now())
+                    """);
             assertThrows(SQLException.class, () -> statement.executeUpdate("""
                     INSERT INTO survey_distribution_link
                     (tenant_id, distribution_link_id, survey_id, published_version,
