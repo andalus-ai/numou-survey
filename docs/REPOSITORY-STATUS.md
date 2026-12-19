@@ -1,6 +1,6 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.10 (PostgreSQL schema-test harness).
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.14 (respondent lifecycle transaction contract).
 
 ## Repository baseline
 - Active Maven reactor: domain, application, memory adapter, PostgreSQL adapter (schema module), REST adapter, bootstrap, and demo.
@@ -88,5 +88,13 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - The existing different-idempotency-key integration test exercises the grant-already-bound conflict path and verifies quota/response/receipt counts remain unchanged after rollback. The same-key concurrency test covers serialized replay under the parent-link lock.
 - This change is source-reviewed only; no Maven build or PostgreSQL Testcontainers execution has been performed here. CI execution remains the required validation gate.
 
+## M2.14 — Respondent lifecycle transaction consistency
+- Audited the active PostgreSQL adapter and migration: the repository currently implements session reservation only; no PostgreSQL distribution-link or respondent-grant lifecycle writer is present in the active adapter directory.
+- Added `docs/RESPONDENT-LIFECYCLE-TRANSACTIONS.md` defining one canonical lock order (parent link, then child grant(s) in deterministic ID order), linearization behavior for reservation/revocation races, atomic parent-link and child-grant revocation, and strict expiry semantics.
+- Defined external credential revocation as an outbox-driven side effect after the database transaction; remote calls must not occur while holding row locks.
+- Updated `AGENTS.md` so future lifecycle writers and tests must follow this contract.
+- This milestone is a contract/documentation gate, not an implementation of lifecycle writers. No new routes or runtime wiring are enabled. Required PostgreSQL race tests and durable outbox integration remain outstanding.
+- No Maven build, Testcontainers execution, or CI run was performed from the GitHub connector.
+
 ## Next step
-Review the first CI run and resolve any parent/build-layout or compile/test failures; add explicit lifecycle-writer lock-order and cross-instance tests; complete full response aggregate mapping; and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
+Implement PostgreSQL lifecycle write ports/adapters and an outbox-backed credential-revocation workflow using the M2.14 lock order. Add PostgreSQL concurrency tests for both reservation/revocation acquisition orders, grant-only and parent-link revocation, deterministic multi-grant locking, expiry boundaries, tenant isolation, and outbox retries. Resolve the Maven parent checkout-layout issue and review CI execution before treating any tests as passing. Keep public routes disabled.
