@@ -67,5 +67,12 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - This is schema-level integration coverage only. It does not exercise `PostgresRespondentSessionRepository`, transaction rollback, idempotent replay, key rotation, or concurrent reservations.
 - The GitHub connector cannot execute Maven or Docker-backed tests; no test pass is claimed. Runtime wiring and public routes remain disabled.
 
+## M2.11 — PostgreSQL reservation behavior tests
+- Added `PostgresRespondentSessionRepositoryTest`, a Testcontainers suite that executes the V1 migration and invokes the actual JDBC reservation adapter against PostgreSQL 16.
+- Covers same-key replay without double quota use; different-key conflict with transaction rollback; quota exhaustion across grants; parent-link revocation; grant expiry; tenant-scoped lookup; retained previous digest version replay after rotation; and concurrent same-key starts.
+- The digest fixture is test-only deterministic SHA-256 and is not a production credential/digest implementation.
+- No Maven compilation, Docker-backed test execution, CI run, or cross-instance deployment test has been performed from the GitHub connector. These are authored tests, not verified passing tests.
+- Runtime wiring and public respondent routes remain disabled. Full answer/score aggregate mapping, shared Security digest implementation, and unique-key race recovery remain open.
+
 ## Next step
-Add repository-level Testcontainers tests for same-key replay, different-key conflict, quota exhaustion, grant/link expiry and revocation, rollback, tenant isolation, key rotation, and concurrent reservations. Implement and verify conflict recovery where a committed receipt can be resolved after a uniqueness race; complete full response aggregate mapping; wire Flyway/DataSource and the shared Security digest provider only after its contract is available. Keep public routes disabled.
+Execute the full Maven reactor and PostgreSQL Testcontainers suite in CI; fix any compile/runtime failures; add multi-instance concurrency and lifecycle-writer lock-order tests; implement conflict recovery after uniqueness races; complete full response aggregate mapping; and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
