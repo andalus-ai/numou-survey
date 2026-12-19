@@ -6,7 +6,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -15,6 +14,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -116,13 +119,18 @@ class RespondentPersistenceSchemaTest {
 
     private static boolean hasUniqueIndex(Connection connection, String table, String... columns)
             throws SQLException {
+        Map<String, Set<String>> indexedColumns = new HashMap<>();
         try (ResultSet indexes = connection.getMetaData().getIndexInfo(null, "public", table, true, false)) {
             while (indexes.next()) {
+                String indexName = indexes.getString("INDEX_NAME");
                 String column = indexes.getString("COLUMN_NAME");
-                if (column != null && List.of(columns).contains(column)) return true;
+                if (indexName != null && column != null) {
+                    indexedColumns.computeIfAbsent(indexName, ignored -> new HashSet<>()).add(column);
+                }
             }
         }
-        return false;
+        Set<String> expected = Set.of(columns);
+        return indexedColumns.values().stream().anyMatch(expected::equals);
     }
 
     private static String stripCommentLines(String sql) {
