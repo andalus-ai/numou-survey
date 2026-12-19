@@ -69,7 +69,7 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         var first = adapter.claim("worker-a", 10, now, now.plusSeconds(30));
         assertEquals(1, first.size());
         assertEquals(1, first.getFirst().attemptCount());
-        assertNotNull(first.leaseToken());
+        assertNotNull(first.getFirst().leaseToken());
 
         assertTrue(adapter.claim("worker-b", 10, now, now.plusSeconds(30)).isEmpty());
 
@@ -84,7 +84,7 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         var first = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst();
         UUID id = first.outboxId();
 
-        assertTrue(adapter.recordFailure(id, first.getFirst().leaseToken(), now.plusSeconds(60),
+        assertTrue(adapter.recordFailure(id, first.leaseToken(), now.plusSeconds(60),
                 "provider unavailable", 2, now));
         assertTrue(adapter.claim("worker-b", 1, now.plusSeconds(31), now.plusSeconds(60)).isEmpty());
 
