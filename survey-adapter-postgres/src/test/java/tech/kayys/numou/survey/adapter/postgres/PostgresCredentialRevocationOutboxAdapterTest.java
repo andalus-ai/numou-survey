@@ -69,7 +69,7 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         var first = adapter.claim("worker-a", 10, now, now.plusSeconds(30));
         assertEquals(1, first.size());
         assertEquals(1, first.getFirst().attemptCount());
-        assertNotNull(first.getFirst().leaseToken());
+        assertNotNull(first.leaseToken());
 
         assertTrue(adapter.claim("worker-b", 10, now, now.plusSeconds(30)).isEmpty());
 
