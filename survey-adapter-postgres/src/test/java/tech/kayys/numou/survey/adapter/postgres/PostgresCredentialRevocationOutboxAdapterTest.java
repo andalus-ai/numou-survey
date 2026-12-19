@@ -69,6 +69,7 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         var first = adapter.claim("worker-a", 10, now, now.plusSeconds(30));
         assertEquals(1, first.size());
         assertEquals(1, first.getFirst().attemptCount());
+        assertNotNull(first.getFirst().leaseToken());
 
         assertTrue(adapter.claim("worker-b", 10, now, now.plusSeconds(30)).isEmpty());
 
@@ -82,14 +83,14 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         Instant now = Instant.now();
         UUID id = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst().outboxId();
 
-        assertTrue(adapter.recordFailure(id, "worker-a", now.plusSeconds(60),
+        assertTrue(adapter.recordFailure(id, first.getFirst().leaseToken(), now.plusSeconds(60),
                 "provider unavailable", 2, now));
         assertTrue(adapter.claim("worker-b", 1, now.plusSeconds(31), now.plusSeconds(60)).isEmpty());
 
         var second = adapter.claim("worker-b", 1, now.plusSeconds(61), now.plusSeconds(90));
         assertEquals(1, second.size());
         assertEquals(2, second.getFirst().attemptCount());
-        assertTrue(adapter.recordFailure(id, "worker-b", now.plusSeconds(120),
+        assertTrue(adapter.recordFailure(id, second.getFirst().leaseToken(), now.plusSeconds(120),
                 "provider unavailable", 2, now.plusSeconds(61)));
 
         assertEquals(1, scalar("SELECT count(*) FROM survey_credential_revocation_outbox WHERE failed_at IS NOT NULL"));
@@ -99,10 +100,11 @@ class PostgresCredentialRevocationOutboxAdapterTest {
     @Test
     void onlyCurrentLeaseOwnerCanAcknowledgeDelivery() {
         Instant now = Instant.now();
-        UUID id = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst().outboxId();
+        var claimed = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst();
+        UUID id = claimed.outboxId();
 
-        assertFalse(adapter.markDelivered(id, "worker-b", now.plusSeconds(1)));
-        assertTrue(adapter.markDelivered(id, "worker-a", now.plusSeconds(1)));
+        assertFalse(adapter.markDelivered(id, UUID.randomUUID(), now.plusSeconds(1)));
+        assertTrue(adapter.markDelivered(id, claimed.leaseToken(), now.plusSeconds(1)));
         assertTrue(adapter.claim("worker-b", 1, now.plusSeconds(60), now.plusSeconds(90)).isEmpty());
         assertEquals(1, scalarUnchecked("SELECT count(*) FROM survey_credential_revocation_outbox WHERE delivered_at IS NOT NULL"));
     }
