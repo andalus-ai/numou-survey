@@ -41,8 +41,8 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
                        AND available_at <= ?
                        AND (lease_until IS NULL OR lease_until <= ?)
                      ORDER BY available_at, created_at, outbox_id
-                     FOR UPDATE SKIP LOCKED
                      LIMIT ?
+                     FOR UPDATE SKIP LOCKED
                 )
                 UPDATE survey_credential_revocation_outbox o
                    SET lease_owner = ?, lease_token = ?, lease_until = ?, attempt_count = attempt_count + 1
