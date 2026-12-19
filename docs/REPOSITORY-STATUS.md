@@ -81,5 +81,12 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - The workflow has been authored but has not yet executed. No build/test pass is claimed. First CI result must be reviewed before merging the test stack.
 - The root POM currently declares a relative parent at `../core/framework/pom.xml`; verify that the CI checkout layout provides this sibling path. If not, resolve the parent through the repository's canonical Numou build layout before treating CI failures as code failures.
 
+## M2.13 — PostgreSQL uniqueness-race recovery
+- Updated `PostgresRespondentSessionRepository` to recover after PostgreSQL SQLSTATE `23505` by first rolling back the failed transaction, then querying on a fresh connection for a receipt matching one of the accepted digest-key versions.
+- If the exact receipt exists, the repository returns the committed response as an idempotent replay; it never returns the losing candidate response.
+- If no matching receipt exists but the grant is already bound to a response, the repository returns a conflict. If neither condition holds, the original persistence failure is preserved rather than being mislabeled as a successful replay.
+- The existing different-idempotency-key integration test exercises the grant-already-bound conflict path and verifies quota/response/receipt counts remain unchanged after rollback. The same-key concurrency test covers serialized replay under the parent-link lock.
+- This change is source-reviewed only; no Maven build or PostgreSQL Testcontainers execution has been performed here. CI execution remains the required validation gate.
+
 ## Next step
-Review the first CI run and resolve any parent/build-layout or compile/test failures; then add multi-instance concurrency and lifecycle-writer lock-order tests, implement unique-key race recovery, complete full response aggregate mapping, and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
+Review the first CI run and resolve any parent/build-layout or compile/test failures; add explicit lifecycle-writer lock-order and cross-instance tests; complete full response aggregate mapping; and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
