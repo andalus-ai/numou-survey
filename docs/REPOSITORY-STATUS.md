@@ -69,7 +69,7 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 
 ## M2.11 — PostgreSQL reservation behavior tests
 - Added `PostgresRespondentSessionRepositoryTest`, a Testcontainers suite that executes the V1 migration and invokes the actual JDBC reservation adapter against PostgreSQL 16.
-- Covers same-key replay without double quota use; different-key conflict with transaction rollback; quota exhaustion across grants; parent-link revocation; grant expiry; tenant-scoped lookup; retained previous digest version replay after rotation; and concurrent same-key starts.
+- Covers same-key replay without double quota use; different-key conflict with transaction rollback; quota exhaustion across grants; parent-link revocation/expiry; grant revocation/expiry; tenant-scoped lookup; retained previous digest version replay after rotation; and concurrent same-key starts.
 - The digest fixture is test-only deterministic SHA-256 and is not a production credential/digest implementation.
 - No Maven compilation, Docker-backed test execution, CI run, or cross-instance deployment test has been performed from the GitHub connector. These are authored tests, not verified passing tests.
 - Runtime wiring and public respondent routes remain disabled. Full answer/score aggregate mapping, shared Security digest implementation, and unique-key race recovery remain open.
