@@ -74,5 +74,12 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 - No Maven compilation, Docker-backed test execution, CI run, or cross-instance deployment test has been performed from the GitHub connector. These are authored tests, not verified passing tests.
 - Runtime wiring and public respondent routes remain disabled. Full answer/score aggregate mapping, shared Security digest implementation, and unique-key race recovery remain open.
 
+## M2.12 — CI execution gate
+- Added `.github/workflows/ci.yml` for pull requests (including stacked PRs), pushes to `main`, and manual dispatch.
+- The workflow provisions Temurin Java 21 on `ubuntu-latest`, checks the Maven/Docker toolchain, runs the full reactor with `mvn --batch-mode --no-transfer-progress --show-version verify`, and uploads Surefire/Failsafe reports even on failure.
+- The PostgreSQL integration tests use Testcontainers and therefore require the Docker-capable GitHub-hosted runner; no separate PostgreSQL service is needed.
+- The workflow has been authored but has not yet executed. No build/test pass is claimed. First CI result must be reviewed before merging the test stack.
+- The root POM currently declares a relative parent at `../core/framework/pom.xml`; verify that the CI checkout layout provides this sibling path. If not, resolve the parent through the repository's canonical Numou build layout before treating CI failures as code failures.
+
 ## Next step
-Execute the full Maven reactor and PostgreSQL Testcontainers suite in CI; fix any compile/runtime failures; add multi-instance concurrency and lifecycle-writer lock-order tests; implement conflict recovery after uniqueness races; complete full response aggregate mapping; and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
+Review the first CI run and resolve any parent/build-layout or compile/test failures; then add multi-instance concurrency and lifecycle-writer lock-order tests, implement unique-key race recovery, complete full response aggregate mapping, and integrate the shared Security digest provider only after its contract is available. Keep public routes disabled.
