@@ -2,6 +2,10 @@
 ALTER TABLE survey_credential_revocation_outbox
     ADD COLUMN failed_at timestamptz;
 
+-- A per-claim fencing token prevents a stale worker from acknowledging a reclaimed lease.
+ALTER TABLE survey_credential_revocation_outbox
+    ADD COLUMN lease_token uuid;
+
 ALTER TABLE survey_credential_revocation_outbox
     ADD CONSTRAINT chk_survey_credential_outbox_terminal_state
     CHECK (NOT (delivered_at IS NOT NULL AND failed_at IS NOT NULL));
