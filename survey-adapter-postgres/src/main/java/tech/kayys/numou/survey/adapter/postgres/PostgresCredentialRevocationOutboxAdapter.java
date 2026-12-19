@@ -87,11 +87,12 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
         return update("""
                 UPDATE survey_credential_revocation_outbox
                    SET delivered_at = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL, last_error = NULL
-                 WHERE outbox_id = ? AND lease_token = ? AND delivered_at IS NULL AND failed_at IS NULL
+                 WHERE outbox_id = ? AND lease_token = ? AND lease_until > ? AND delivered_at IS NULL AND failed_at IS NULL
                 """, ps -> {
             ps.setTimestamp(1, Timestamp.from(deliveredAt));
             ps.setObject(2, outboxId);
             ps.setObject(3, leaseToken);
+            ps.setTimestamp(4, Timestamp.from(deliveredAt));
         });
     }
 
@@ -111,7 +112,7 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
                    SET failed_at = CASE WHEN attempt_count >= ? THEN ? ELSE NULL END,
                        available_at = CASE WHEN attempt_count >= ? THEN available_at ELSE ? END,
                        last_error = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL
-                 WHERE outbox_id = ? AND lease_token = ? AND delivered_at IS NULL AND failed_at IS NULL
+                 WHERE outbox_id = ? AND lease_token = ? AND lease_until > ? AND delivered_at IS NULL AND failed_at IS NULL
                 """, ps -> {
             ps.setInt(1, maxAttempts);
             ps.setTimestamp(2, Timestamp.from(failedAt));
@@ -120,6 +121,7 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
             ps.setString(5, boundedError);
             ps.setObject(6, outboxId);
             ps.setObject(7, leaseToken);
+            ps.setTimestamp(8, Timestamp.from(failedAt));
         });
     }
 
