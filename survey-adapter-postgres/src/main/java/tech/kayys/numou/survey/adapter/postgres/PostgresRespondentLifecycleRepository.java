@@ -43,13 +43,10 @@ public final class PostgresRespondentLifecycleRepository implements RespondentLi
             connection.setAutoCommit(false);
             try {
                 LinkRow link = lockLink(connection, tenantId.value(), linkId.value());
-                if ("REVOKED".equals(link.status)) {
-                    connection.commit();
-                    return 0;
-                }
-
                 List<GrantRow> grants = lockChildGrants(connection, tenantId.value(), linkId.value());
-                updateLinkRevoked(connection, tenantId.value(), linkId.value(), revokedAt);
+                if ("ACTIVE".equals(link.status))
+                    updateLinkRevoked(connection, tenantId.value(), linkId.value(), revokedAt);
+                // Also backfill an outbox row if a previously revoked legacy row predates V2.
                 enqueueCredentialRevocation(connection, tenantId.value(), "DISTRIBUTION_LINK",
                         linkId.value(), link.credentialReference, LINK_CREDENTIAL_PURPOSE, revokedAt);
 
@@ -86,15 +83,12 @@ public final class PostgresRespondentLifecycleRepository implements RespondentLi
                 // Match the reservation and parent-revocation order: link, then grant.
                 lockLink(connection, tenantId.value(), linkId.value());
                 GrantRow grant = lockGrant(connection, tenantId.value(), linkId.value(), grantId.value());
-                if ("REVOKED".equals(grant.status)) {
-                    connection.commit();
-                    return false;
-                }
-                boolean changed = revokeGrantRow(connection, tenantId.value(), grant.id, revokedAt);
-                if (changed) {
-                    enqueueCredentialRevocation(connection, tenantId.value(), "RESPONDENT_GRANT",
-                            grant.id, grant.credentialReference, GRANT_CREDENTIAL_PURPOSE, revokedAt);
-                }
+                boolean changed = false;
+                if ("ACTIVE".equals(grant.status))
+                    changed = revokeGrantRow(connection, tenantId.value(), grant.id, revokedAt);
+                // Idempotently backfill the durable command for legacy revoked grants as well.
+                enqueueCredentialRevocation(connection, tenantId.value(), "RESPONDENT_GRANT",
+                        grant.id, grant.credentialReference, GRANT_CREDENTIAL_PURPOSE, revokedAt);
                 connection.commit();
                 return changed;
             } catch (RuntimeException | SQLException failure) {
