@@ -81,7 +81,8 @@ class PostgresCredentialRevocationOutboxAdapterTest {
     @Test
     void retryBackoffAndTerminalFailureArePersisted() throws Exception {
         Instant now = Instant.now();
-        UUID id = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst().outboxId();
+        var first = adapter.claim("worker-a", 1, now, now.plusSeconds(30)).getFirst();
+        UUID id = first.outboxId();
 
         assertTrue(adapter.recordFailure(id, first.getFirst().leaseToken(), now.plusSeconds(60),
                 "provider unavailable", 2, now));
