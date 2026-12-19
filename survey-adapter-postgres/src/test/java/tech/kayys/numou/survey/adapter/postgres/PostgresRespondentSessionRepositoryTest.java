@@ -162,6 +162,30 @@ class PostgresRespondentSessionRepositoryTest {
     }
 
     @Test
+    void expiredParentLinkInvalidatesAnOtherwiseActiveGrant() throws Exception {
+        execute("UPDATE survey_distribution_link SET expires_at = now() - interval '1 second' WHERE tenant_id = 'tenant-a' AND distribution_link_id = 'link-a'");
+
+        DomainException failure = assertThrows(DomainException.class, () ->
+                repository.reserve(tenant(TENANT), link(LINK), grant(GRANT), "key",
+                        Instant.now(), candidate("response-link-expired", TENANT, Instant.now())));
+
+        assertEquals(ErrorCode.INVALID_STATE, failure.code());
+        assertEquals(0, scalar("SELECT count(*) FROM survey_response"));
+    }
+
+    @Test
+    void revokedGrantCannotStartASession() throws Exception {
+        execute("UPDATE survey_respondent_grant SET status = 'REVOKED', revoked_at = now() WHERE tenant_id = 'tenant-a' AND respondent_grant_id = 'grant-a'");
+
+        DomainException failure = assertThrows(DomainException.class, () ->
+                repository.reserve(tenant(TENANT), link(LINK), grant(GRANT), "key",
+                        Instant.now(), candidate("response-grant-revoked", TENANT, Instant.now())));
+
+        assertEquals(ErrorCode.INVALID_STATE, failure.code());
+        assertEquals(0, scalar("SELECT count(*) FROM survey_response"));
+    }
+
+    @Test
     void expiredGrantCannotStartASession() throws Exception {
         execute("UPDATE survey_respondent_grant SET expires_at = now() - interval '1 second' WHERE tenant_id = 'tenant-a' AND respondent_grant_id = 'grant-a'");
 
