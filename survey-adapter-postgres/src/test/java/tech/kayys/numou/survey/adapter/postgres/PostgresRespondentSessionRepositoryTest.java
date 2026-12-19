@@ -9,6 +9,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
 import tech.kayys.numou.survey.application.port.out.IdempotencyKeyDigestPort;
+import tech.kayys.numou.survey.application.port.out.RespondentSessionRepository;
 import tech.kayys.numou.survey.domain.DomainException;
 import tech.kayys.numou.survey.domain.ErrorCode;
 import tech.kayys.numou.survey.domain.id.DistributionLinkId;
@@ -173,7 +174,7 @@ class PostgresRespondentSessionRepositoryTest {
     }
 
     @Test
-    void tenantScopedLookupCannotReserveAnotherTenantsLink() {
+    void tenantScopedLookupCannotReserveAnotherTenantsLink() throws Exception {
         DomainException failure = assertThrows(DomainException.class, () ->
                 repository.reserve(tenant("tenant-b"), link(LINK), grant(GRANT), "key",
                         Instant.now(), candidate("response-cross-tenant", "tenant-b", Instant.now())));
