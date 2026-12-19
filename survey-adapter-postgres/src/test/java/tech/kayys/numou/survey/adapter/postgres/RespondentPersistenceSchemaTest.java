@@ -120,8 +120,8 @@ class RespondentPersistenceSchemaTest {
                     INSERT INTO survey_respondent_session_receipt
                     (tenant_id, respondent_grant_id, digest_key_version, idempotency_digest,
                      response_id, created_at)
-                    VALUES ('tenant-a', 'missing-grant', 'v1', decode('abcd', 'hex'),
-                            'missing-response', now())
+                    VALUES ('tenant-a', 'grant-a', 'v1', decode('abcd', 'hex'),
+                            'response-a', now())
                     """));
         }
     }
