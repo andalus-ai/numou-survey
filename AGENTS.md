@@ -51,6 +51,7 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - Keep tests deterministic and isolate database state per test or test class. A schema-only Testcontainers test is an initial gate, not evidence of repository concurrency correctness.
 - Exercise `PostgresRespondentSessionRepository` against PostgreSQL for same-key replay, different-key conflict with quota rollback, quota exhaustion, expiry/revocation, tenant scoping, retained digest versions during rotation, and concurrent same-key starts. Use test-only deterministic digest fixtures; never add production key material to tests or Survey.
 - A passing repository test suite is not sufficient to enable runtime wiring: CI execution, cross-instance tests, durable shared Security digest integration, lifecycle writer lock-order review, and complete response persistence remain required.
+- Keep `.github/workflows/ci.yml` running the full Maven reactor on every pull request and push to `main`; it must use Java 21 and a Docker-capable GitHub-hosted runner so Testcontainers exercises PostgreSQL 16. Preserve Surefire/Failsafe reports even when verification fails. Never mark authored tests as passing until the workflow has completed successfully.
 
 ## Quarkus baseline
 - Runtime baseline: Quarkus 4.0.x, Java 21 minimum.
