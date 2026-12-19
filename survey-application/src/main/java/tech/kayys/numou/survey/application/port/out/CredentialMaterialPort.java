@@ -17,6 +17,7 @@ public interface CredentialMaterialPort {
     void revoke(String credentialReference, CredentialPurpose purpose);
 
     enum CredentialPurpose {
+        SURVEY_DISTRIBUTION_LINK,
         SURVEY_RESPONDENT_GRANT
     }
 

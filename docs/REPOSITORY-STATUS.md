@@ -1,6 +1,6 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.14 (respondent lifecycle transaction contract).
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.15 (PostgreSQL lifecycle writers and revocation outbox).
 
 ## Repository baseline
 - Active Maven reactor: domain, application, memory adapter, PostgreSQL adapter (schema module), REST adapter, bootstrap, and demo.
