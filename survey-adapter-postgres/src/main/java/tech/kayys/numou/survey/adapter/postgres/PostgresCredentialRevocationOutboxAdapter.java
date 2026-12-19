@@ -32,6 +32,7 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
         Objects.requireNonNull(leaseUntil, "leaseUntil");
         if (!leaseUntil.isAfter(now)) throw new IllegalArgumentException("leaseUntil must be after now");
 
+        UUID leaseToken = UUID.randomUUID();
         String sql = """
                 WITH candidates AS (
                     SELECT outbox_id
@@ -44,10 +45,10 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
                      LIMIT ?
                 )
                 UPDATE survey_credential_revocation_outbox o
-                   SET lease_owner = ?, lease_until = ?, attempt_count = attempt_count + 1
+                   SET lease_owner = ?, lease_token = ?, lease_until = ?, attempt_count = attempt_count + 1
                   FROM candidates c
                  WHERE o.outbox_id = c.outbox_id
-                RETURNING o.outbox_id, o.credential_reference, o.credential_purpose, o.attempt_count
+                RETURNING o.outbox_id, o.lease_token, o.credential_reference, o.credential_purpose, o.attempt_count
                 """;
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
@@ -56,12 +57,13 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
                 ps.setTimestamp(2, Timestamp.from(now));
                 ps.setInt(3, limit);
                 ps.setString(4, workerId);
-                ps.setTimestamp(5, Timestamp.from(leaseUntil));
+                ps.setObject(5, leaseToken);
+                ps.setTimestamp(6, Timestamp.from(leaseUntil));
                 List<RevocationCommand> result = new ArrayList<>();
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         result.add(new RevocationCommand(rs.getObject("outbox_id", UUID.class),
-                                rs.getString("credential_reference"),
+                                rs.getObject("lease_token", UUID.class), rs.getString("credential_reference"),
                                 parsePurpose(rs.getString("credential_purpose")),
                                 rs.getInt("attempt_count")));
                     }
@@ -78,26 +80,26 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
     }
 
     @Override
-    public boolean markDelivered(UUID outboxId, String workerId, Instant deliveredAt) {
-        requireWorker(workerId);
+    public boolean markDelivered(UUID outboxId, UUID leaseToken, Instant deliveredAt) {
         Objects.requireNonNull(outboxId, "outboxId");
+        Objects.requireNonNull(leaseToken, "leaseToken");
         Objects.requireNonNull(deliveredAt, "deliveredAt");
         return update("""
                 UPDATE survey_credential_revocation_outbox
-                   SET delivered_at = ?, lease_owner = NULL, lease_until = NULL, last_error = NULL
-                 WHERE outbox_id = ? AND lease_owner = ? AND delivered_at IS NULL AND failed_at IS NULL
+                   SET delivered_at = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL, last_error = NULL
+                 WHERE outbox_id = ? AND lease_token = ? AND delivered_at IS NULL AND failed_at IS NULL
                 """, ps -> {
             ps.setTimestamp(1, Timestamp.from(deliveredAt));
             ps.setObject(2, outboxId);
-            ps.setString(3, workerId);
+            ps.setObject(3, leaseToken);
         });
     }
 
     @Override
-    public boolean recordFailure(UUID outboxId, String workerId, Instant retryAt,
+    public boolean recordFailure(UUID outboxId, UUID leaseToken, Instant retryAt,
                                  String safeError, int maxAttempts, Instant failedAt) {
-        requireWorker(workerId);
         Objects.requireNonNull(outboxId, "outboxId");
+        Objects.requireNonNull(leaseToken, "leaseToken");
         Objects.requireNonNull(retryAt, "retryAt");
         Objects.requireNonNull(failedAt, "failedAt");
         if (maxAttempts < 1) throw new IllegalArgumentException("maxAttempts must be positive");
@@ -108,8 +110,8 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
                 UPDATE survey_credential_revocation_outbox
                    SET failed_at = CASE WHEN attempt_count >= ? THEN ? ELSE NULL END,
                        available_at = CASE WHEN attempt_count >= ? THEN available_at ELSE ? END,
-                       last_error = ?, lease_owner = NULL, lease_until = NULL
-                 WHERE outbox_id = ? AND lease_owner = ? AND delivered_at IS NULL AND failed_at IS NULL
+                       last_error = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL
+                 WHERE outbox_id = ? AND lease_token = ? AND delivered_at IS NULL AND failed_at IS NULL
                 """, ps -> {
             ps.setInt(1, maxAttempts);
             ps.setTimestamp(2, Timestamp.from(failedAt));
@@ -117,7 +119,7 @@ public final class PostgresCredentialRevocationOutboxAdapter implements Credenti
             ps.setTimestamp(4, Timestamp.from(retryAt));
             ps.setString(5, boundedError);
             ps.setObject(6, outboxId);
-            ps.setString(7, workerId);
+            ps.setObject(7, leaseToken);
         });
     }
 
