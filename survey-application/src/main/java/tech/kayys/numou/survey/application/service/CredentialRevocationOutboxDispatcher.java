@@ -54,8 +54,8 @@ public final class CredentialRevocationOutboxDispatcher {
                 credentials.revoke(command.credentialReference(), toSecurityPurpose(command.purpose()));
                 if (outbox.markDelivered(command.outboxId(), workerId, now)) delivered++;
             } catch (RuntimeException failure) {
-                String message = failure.getClass().getSimpleName() + ": " +
-                        (failure.getMessage() == null ? "credential revocation failed" : failure.getMessage());
+                // Exception messages may contain provider payloads or secrets; persist only the type.
+                String message = failure.getClass().getSimpleName() + ": credential revocation failed";
                 if (message.length() > MAX_ERROR_LENGTH) message = message.substring(0, MAX_ERROR_LENGTH);
                 Instant retryAt = now.plus(backoff(command.attemptCount()));
                 outbox.recordFailure(command.outboxId(), workerId, retryAt, message, maxAttempts, now);
