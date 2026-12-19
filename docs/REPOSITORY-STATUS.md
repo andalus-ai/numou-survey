@@ -1,6 +1,6 @@
 # Repository Status — Numou Survey
 
-Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.9.
+Reviewed against the Quarkus 4 foundation and respondent-access milestones through M2.10 (PostgreSQL schema-test harness).
 
 ## Repository baseline
 - Active Maven reactor: domain, application, memory adapter, PostgreSQL adapter (schema module), REST adapter, bootstrap, and demo.
@@ -61,5 +61,11 @@ Reviewed against the Quarkus 4 foundation and respondent-access milestones throu
 8. Add cross-instance concurrency, revocation, abuse/rate-limit, audit, privacy, and tenant-isolation integration tests.
 9. Keep public respondent REST endpoints disabled until the above controls are verified.
 
+## M2.10 — PostgreSQL schema integration-test harness
+- Added PostgreSQL JDBC, JUnit Jupiter, and Testcontainers test-scoped dependencies to the PostgreSQL adapter.
+- Added `RespondentPersistenceSchemaTest`, which starts PostgreSQL 16, executes the checked-in V1 migration, and verifies the respondent persistence tables, foreign-key relationships, complete composite unique indexes, quota checks, and receipt constraints.
+- This is schema-level integration coverage only. It does not exercise `PostgresRespondentSessionRepository`, transaction rollback, idempotent replay, key rotation, or concurrent reservations.
+- The GitHub connector cannot execute Maven or Docker-backed tests; no test pass is claimed. Runtime wiring and public routes remain disabled.
+
 ## Next step
-Add PostgreSQL/Testcontainers integration tests for rollback, replay, quota exhaustion, revocation races, and cross-instance concurrency; implement conflict recovery after unique-key races; complete full response aggregate mapping; wire Flyway/DataSource and the shared Security digest provider only after its contract is available. Keep public routes disabled.
+Add repository-level Testcontainers tests for same-key replay, different-key conflict, quota exhaustion, grant/link expiry and revocation, rollback, tenant isolation, key rotation, and concurrent reservations. Implement and verify conflict recovery where a committed receipt can be resolved after a uniqueness race; complete full response aggregate mapping; wire Flyway/DataSource and the shared Security digest provider only after its contract is available. Keep public routes disabled.
