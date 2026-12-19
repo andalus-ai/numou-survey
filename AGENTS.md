@@ -45,6 +45,11 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - PostgreSQL session reservation must lock the parent distribution link before its grant, revalidate both states/expiry and the `START_SESSION` scope before replay, and serialize quota use on the link row.
 - Do not enable PostgreSQL runtime wiring or public respondent routes until repositories, transaction tests, migration execution, and cross-instance concurrency tests pass.
 
+## PostgreSQL integration-test discipline
+- PostgreSQL schema tests must execute the checked-in migration against a real PostgreSQL engine through Testcontainers; do not substitute H2 for PostgreSQL-specific constraints, arrays, JSONB, or locking semantics.
+- Repository behavior tests must cover same-key replay, different-key conflict, quota exhaustion, grant/link expiry and revocation, rollback, tenant isolation, key rotation, and concurrent reservations before runtime activation.
+- Keep tests deterministic and isolate database state per test or test class. A schema-only Testcontainers test is an initial gate, not evidence of repository concurrency correctness.
+
 ## Quarkus baseline
 - Runtime baseline: Quarkus 4.0.x, Java 21 minimum.
 - Define Quarkus platform versions once in the root POM and import the matching Quarkus BOM.
