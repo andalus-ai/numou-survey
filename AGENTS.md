@@ -49,6 +49,8 @@ Build Numou Survey as a reusable, tenant-aware survey and assessment capability.
 - PostgreSQL schema tests must execute the checked-in migration against a real PostgreSQL engine through Testcontainers; do not substitute H2 for PostgreSQL-specific constraints, arrays, JSONB, or locking semantics.
 - Repository behavior tests must cover same-key replay, different-key conflict, quota exhaustion, grant/link expiry and revocation, rollback, tenant isolation, key rotation, and concurrent reservations before runtime activation.
 - Keep tests deterministic and isolate database state per test or test class. A schema-only Testcontainers test is an initial gate, not evidence of repository concurrency correctness.
+- Exercise `PostgresRespondentSessionRepository` against PostgreSQL for same-key replay, different-key conflict with quota rollback, quota exhaustion, expiry/revocation, tenant scoping, retained digest versions during rotation, and concurrent same-key starts. Use test-only deterministic digest fixtures; never add production key material to tests or Survey.
+- A passing repository test suite is not sufficient to enable runtime wiring: CI execution, cross-instance tests, durable shared Security digest integration, lifecycle writer lock-order review, and complete response persistence remain required.
 
 ## Quarkus baseline
 - Runtime baseline: Quarkus 4.0.x, Java 21 minimum.
