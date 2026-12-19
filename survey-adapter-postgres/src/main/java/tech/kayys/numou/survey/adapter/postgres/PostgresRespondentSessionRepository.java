@@ -94,6 +94,23 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                 return new ReservationResult(candidate, true);
             } catch (RuntimeException | SQLException failure) {
                 rollback(connection, failure);
+                if (failure instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                    // PostgreSQL aborts the transaction after a uniqueness violation. Resolve
+                    // the committed winner on a fresh connection; never return our candidate.
+                    try {
+                        Optional<Response> committed = findCommittedReceipt(
+                                tenantId.value(), grantId.value(), digests);
+                        if (committed.isPresent())
+                            return new ReservationResult(committed.get(), false);
+                        if (findByGrantId(tenantId, grantId).isPresent())
+                            throw new DomainException(ErrorCode.CONFLICT,
+                                    "Respondent grant is already bound to a different session");
+                    } catch (DomainException conflict) {
+                        throw conflict;
+                    } catch (SQLException recoveryFailure) {
+                        failure.addSuppressed(recoveryFailure);
+                    }
+                }
                 throw translate(failure);
             }
         } catch (SQLException failure) {
@@ -180,6 +197,14 @@ public final class PostgresRespondentSessionRepository implements RespondentSess
                 || !grant.schemaFingerprint.equals(link.schemaFingerprint)
                 || !grant.hasStartScope())
             throw new DomainException(ErrorCode.INVALID_STATE, "Grant, distribution link, and response publication bindings differ");
+    }
+
+    private Optional<Response> findCommittedReceipt(String tenant, String grantId,
+                                                       List<IdempotencyKeyDigestPort.KeyedDigest> digests)
+            throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            return findReceipt(connection, tenant, grantId, digests);
+        }
     }
 
     private Optional<Response> findReceipt(Connection c, String tenant, String grantId,
