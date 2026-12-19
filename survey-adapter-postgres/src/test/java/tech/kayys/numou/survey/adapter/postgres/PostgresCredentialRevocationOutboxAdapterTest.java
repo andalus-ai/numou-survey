@@ -70,12 +70,16 @@ class PostgresCredentialRevocationOutboxAdapterTest {
         assertEquals(1, first.size());
         assertEquals(1, first.getFirst().attemptCount());
         assertNotNull(first.getFirst().leaseToken());
+        assertFalse(adapter.markDelivered(first.getFirst().outboxId(),
+                first.getFirst().leaseToken(), now.plusSeconds(30)), "expired leases cannot be acknowledged");
 
         assertTrue(adapter.claim("worker-b", 10, now, now.plusSeconds(30)).isEmpty());
 
         var recovered = adapter.claim("worker-b", 10, now.plusSeconds(31), now.plusSeconds(60));
         assertEquals(1, recovered.size());
         assertEquals(2, recovered.getFirst().attemptCount());
+        assertFalse(adapter.markDelivered(first.getFirst().outboxId(),
+                first.getFirst().leaseToken(), now.plusSeconds(32)), "a stale fencing token cannot acknowledge a reclaimed lease");
     }
 
     @Test
